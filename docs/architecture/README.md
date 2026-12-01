@@ -113,11 +113,135 @@ The class-by-class explanation, with every decision justified, is the
 
 `src/tssource/` follows the same inward dependency rule. The pure `domain/time` value objects
 model site identity, timestamp metadata, UTC candidates and offsets, three event times,
-and clock faults. `application/time_table.py` owns the 24-hour use case and `ZoneResolver` port.
-`infrastructure/zoneinfo_resolver.py` adapts Python's IANA rules, `bootstrap.py` wires it, and
-the `time-table` command is the public boundary. See the [command examples](../../src/tssource/README.md),
-the [runtime sequence](../../specs/001-timeseries-source/teaching-guide.md#6-how-it-behaves-at-runtime),
-and the [timezone decision](decisions/0029-resolve-site-local-time-with-zoneinfo.md).
+and clock faults. `ResolveTimeTable` uses the bidirectional `ZoneResolver` port to produce the
+CLI table. `TimestampCodec` delegates syntax, offset range and precision checks to the domain
+and uses the same port for offset-free forms. Bootstrap supplies the adapter for each use case.
+
+```mermaid
+flowchart LR
+    CLI["time-table"] --> Table["ResolveTimeTable"]
+    Codec["TimestampCodec"] --> Forms["Domain timestamp forms"]
+    Table --> Resolver["ZoneResolver port"]
+    Codec --> Resolver
+    Adapter["<img src='https://cdn.simpleicons.org/python/3776AB' width='32' height='32'/><br/>Python zoneinfo adapter"] -. implements .-> Resolver
+    Adapter --> Rules["Declared IANA zone or fixed offset"]
+```
+
+The adapter applies the declared rule in both directions. The CLI validates the date and completes
+all rows before writing stdout. The codec retains the raw value and explicit resolution for
+in-process consumers. See the [command examples](../../src/tssource/README.md) and
+[exact conversion decision](decisions/0030-preserve-exact-timestamps-and-declared-site-rules.md).
+
+## 3.2 Private plant inventory
+
+The `plant build` handler in `interfaces/cli/app.py` selects the settings and seed.
+The composition root supplies `application/plant.py` with the builder from `domain/plant`
+and the file adapter from `infrastructure/plant_json.py`. The existing import contracts
+govern both paths. See the [private plant decision](decisions/0031-separate-the-consumer-catalogue-from-plant-truth.md).
+
+```mermaid
+sequenceDiagram
+    actor Operator
+    participant Command as "plant build"
+    participant UseCase as "BuildPlant"
+    participant Builder as "PlantBuilder"
+    participant Writer as "PlantJsonWriter"
+    Operator->>Command: Seed and destination
+    Command->>UseCase: Execute with effective settings
+    UseCase->>Builder: Build and validate seeded topology
+    Builder-->>UseCase: Plant and inventory
+    UseCase->>Writer: Write private fixture
+    alt Publication succeeds
+        Writer-->>UseCase: Path after replacement
+        UseCase-->>Command: Path
+        Command-->>Operator: Path on stdout
+    else Write fails
+        Writer-->>Command: Handled write error via use case
+        Command-->>Operator: Diagnostic on stderr and exit 1
+    end
+```
+
+The builder has no file access. The writer stages JSON beside the target and returns the path
+only after replacement. The CLI prints that path or the handled error.
+
+```mermaid
+erDiagram
+    SITE ||--|{ AREA : contains
+    SITE ||--|{ INVENTORY_COUNT : summarizes
+    AREA ||--|{ EQUIPMENT : contains
+    AREA ||--o{ CONTROL_LOOP : contains
+    AREA ||--|| DRIVER : holds
+    DRIVER ||--|{ EQUIPMENT : influences
+    EQUIPMENT ||--|{ INSTRUMENT : holds
+    EQUIPMENT ||--o{ STREAM : supplies
+    EQUIPMENT ||--o{ STREAM : receives
+    CONTROL_LOOP o|--|{ INSTRUMENT : references
+```
+
+Each loop references a measurement, controller and final element in its area. The area driver is
+shared across equipment, and a stream links distinct units. Inventory rows group instruments by
+site and scan class.
+
+## 3.3 Source tag catalogue
+
+The `domain/naming` package resolves plant relationships, parses canonical names, allocates
+source spellings, and projects each instrument into a current record and a private reference.
+Bootstrap wires the draw port to `infrastructure/naming_draws.py`. Domains for name allocation,
+descriptors, units, and hold-out each receive an independent child seed.
+
+```mermaid
+flowchart LR
+    Plant["Private plant"] --> Builder["CatalogueBuilder"]
+    Builder --> Resolver["Point resolution and canonical names"]
+    Resolver --> Allocation["Source-scoped spelling allocation"]
+    Allocation --> Current["Consumer tags"]
+    Allocation --> Reference["Private references"]
+    Builder --> Port["DrawSource"]
+    Adapter["<img src='https://cdn.simpleicons.org/numpy/013243' width='32' height='32'/><br/>NumPy child seed adapter"] -. implements .-> Port
+```
+
+The resolver joins a point to its equipment, area, and site by plant ID. Allocation reserves
+current keys and historical aliases per source. The builder emits both row sets from the same
+resolved point and spelling. The reference carries the canonical name and evaluation labels.
+See the [version 1 naming convention](tag-naming-convention.md).
+
+```mermaid
+erDiagram
+    INSTRUMENT ||--|| REFERENCE_TAG : identified_by
+    CONTROL_LOOP o|--o{ REFERENCE_TAG : contains_role_for
+    CONSUMER_TAG ||--|| REFERENCE_TAG : matches_by_site_and_original_name
+```
+
+Only explicit membership in a measurement, controller, or actuator role supplies a loop link.
+The consumer can join to the reference by source and original name when authorized to access it.
+
+`application/catalogue.py` owns the `BuildCatalogue` use case and `CatalogueWriter` port.
+Bootstrap supplies the plant builder, seeded catalogue builder and
+`infrastructure/catalogue_parquet.py` adapter. The CLI in `interfaces/cli/app.py` resolves the
+same options as `plant build`.
+
+```mermaid
+sequenceDiagram
+    participant Command as "catalog build"
+    participant Build as "BuildCatalogue"
+    participant Writer as "CatalogueParquetWriter"
+    Command->>Build: Build at the effective seed
+    Build->>Writer: Publish the paired snapshot
+    Writer->>Writer: Validate keys and stage both files
+    Writer->>Writer: Check staged schemas and row counts
+    Writer->>Writer: Replace catalogue then reference
+    Writer-->>Build: Consumer and reference paths
+    Build-->>Command: Print both paths and exit 0
+```
+
+The writer uses an explicit consumer allowlist and an independent reference schema. Both
+carry version 1 metadata. Each staged file sits beside its target so replacement is local
+to that filesystem. Staging and replacement errors report the operation and filename. If the
+second replacement fails, the CLI reports a publication error and the
+operator reruns with the intended seed before handing off the pair.
+[ADR-0031](decisions/0031-separate-the-consumer-catalogue-from-plant-truth.md)
+
+## 3.4 Reference platform practices
 
 The industrial data platform we studied (Kairon) contributes its *high-level architecture*, not
 its technology choices:

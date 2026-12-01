@@ -1,0 +1,161 @@
+# Dossier metadata (harness/how-it-works.md, "The dossier").
+# Edit freely: title, requirements (RT ids from docs/requirements/rt-catalog.yaml), rationale.
+# Never edit by hand: `approvals` (written by `sdd approve`, humans only) and `verification`
+# (written by `sdd verify`). Both are bound to content digests; a hand edit is detected.
+id: '004'
+slug: plant-tag-catalogue
+title: Plant and tag catalogue
+kind: feature
+created: 2026-11-23
+requirements:
+- RT09
+- RT17
+- RT28
+rationale: A seeded synthetic plant and source-scoped tag catalogue provide known equipment associations,
+  declared sampling expectations and measurable catalogue inputs for prototype integration and sizing
+  tests.
+approvals:
+  G1:
+  - member: mentor
+    at: '2026-11-23T13:31:28+00:00'
+    digest: sha256:b48d41f7455059a1626eab8d76277306de18ab6befaa9aecb425dd7e6ff1ad02
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: One source per site; lab intervals unset; relax the naming mix before the coverage floors.
+  - member: mentee
+    at: '2026-11-23T13:31:38+00:00'
+    digest: sha256:b48d41f7455059a1626eab8d76277306de18ab6befaa9aecb425dd7e6ff1ad02
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: One source per site; lab intervals unset; relax the naming mix before the coverage floors.
+  G2:
+  - member: mentor
+    at: '2026-11-23T18:00:16+00:00'
+    digest: sha256:6e7c86423a767504d47914a94fadb536ce058305eafb06982018031b72f16014
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Exclude generated data and local drafts from the documentation site.
+  - member: mentee
+    at: '2026-11-23T18:00:18+00:00'
+    digest: sha256:6e7c86423a767504d47914a94fadb536ce058305eafb06982018031b72f16014
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Exclude generated data and local drafts from the documentation site.
+  G3:
+  - member: mentor
+    at: '2026-11-23T13:51:27+00:00'
+    digest: sha256:6d248085cfec9442a29fbd09df580043f122938d6a0fa4e36dd99838faa48b5b
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Print output paths, share only the consumer catalogue, and rerun interrupted exports with the
+      same seed and directory.
+  - member: mentee
+    at: '2026-11-23T13:51:29+00:00'
+    digest: sha256:6d248085cfec9442a29fbd09df580043f122938d6a0fa4e36dd99838faa48b5b
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Print output paths, share only the consumer catalogue, and rerun interrupted exports with the
+      same seed and directory.
+  G4:
+  - member: mentor
+    at: '2026-11-23T14:26:35+00:00'
+    digest: sha256:119924803d8749c5d09e3a463916bcd50a8f18fedfb5a3f48861e6124a0c1f2e
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Use one writer per directory, reproduce with locked dependencies, and restrict new truth files
+      to their owner.
+  - member: mentee
+    at: '2026-11-23T14:26:37+00:00'
+    digest: sha256:119924803d8749c5d09e3a463916bcd50a8f18fedfb5a3f48861e6124a0c1f2e
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Use one writer per directory, reproduce with locked dependencies, and restrict new truth files
+      to their owner.
+  G6:
+  - member: mentor
+    at: '2026-11-23T18:20:38+00:00'
+    digest: sha256:582e1ea69439cb75ecac711311bfd2c0bd645c16cedcb99132141c8032e3975e
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Accept the MkDocs exclusions and the build verified with persistent fixtures. Track legacy
+      link warnings separately.
+  - member: mentee
+    at: '2026-11-23T18:20:40+00:00'
+    digest: sha256:582e1ea69439cb75ecac711311bfd2c0bd645c16cedcb99132141c8032e3975e
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Accept the MkDocs exclusions and the build verified with persistent fixtures. Track legacy
+      link warnings separately.
+  G7:
+  - member: mentor
+    at: '2026-11-23T18:32:50+00:00'
+    digest: sha256:3c93b74afd0d127fb1df090d4c33c6280793acd0ecfb0a6d7a78f8ff15a14654
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Verified default bind mount persistence, repeatable outputs, and site exclusions.
+  - member: mentee
+    at: '2026-11-23T18:32:52+00:00'
+    digest: sha256:3c93b74afd0d127fb1df090d4c33c6280793acd0ecfb0a6d7a78f8ff15a14654
+    git_identity: IZelioli <i.augustomz@gmail.com>
+    note: Verified default bind mount persistence, repeatable outputs, and site exclusions.
+verification:
+  at: '2026-11-23T18:15:37+00:00'
+  digest: sha256:ae2f173d8d22fd649172c9de6559ec6885077ae65b85a4b64902aac37a3d5fac
+  commit: 5fab8ff
+  results:
+  - check: format
+    passed: true
+    summary: 357 files already formatted
+  - check: lint
+    passed: true
+    summary: All checks passed!
+  - check: types
+    passed: true
+    summary: 'Success: no issues found in 112 source files'
+  - check: architecture
+    passed: true
+    summary: "tssource interfaces never touch infrastructure directly (only through the \ncomposition\
+      \ root) KEPT\ntssource domain and application stay free of numpy, pyarrow, typer and \nsubprocess\
+      \ KEPT\n\nContracts: 6 kept, 0 broken."
+  - check: tests
+    passed: true
+    summary: 'tools/sdd/interfaces/cli/app.py                          164     10     32      5    92%   98,
+      207, 224-228, 306, 308, 310, 345, 354
+
+      tools/sdd/interfaces/cli/presenters.py                    46     13     16      4    63%   36,
+      61-67, 76-78, 103, 104->106, 107
+
+      --------------------------------------------------------------------------------------------------
+
+      TOTAL                                                   3761    105    744     73    96%
+
+      Required test coverage of 85% reached. Total coverage: 95.87%
+
+      395 passed in 30.66s'
+  - check: security
+    passed: true
+    summary: (no output)
+  - check: secrets
+    passed: true
+    summary: (no output)
+  - check: dependencies
+    passed: true
+    summary: 'Name                          Skip Reason
+
+      ----------------------------- -------------------------------
+
+      orion-chemicals-data-platform distribution marked as editable
+
+      No known vulnerabilities found'
+  - check: harness
+    passed: true
+    summary: 'WARNING  written-ahead      specs/001-timeseries-source/release.md  release.md written
+      before G6 passed: review G6 first, then draft G7 (one gate at a time)
+
+      WARNING  gate-stale         specs/002-harness-item-flow/dossier.yaml  G5 is stale: code changed
+      since the last `sdd verify`
+
+      WARNING  gate-stale         specs/003-tssource-skeleton-spike/dossier.yaml  G5 is stale: code changed
+      since the last `sdd verify`
+
+      WARNING  written-ahead      specs/003-tssource-skeleton-spike/release.md  release.md written before
+      G6 passed: review G6 first, then draft G7 (one gate at a time)
+
+      WARNING  gate-stale         specs/004-plant-tag-catalogue/dossier.yaml  G5 is stale: code changed
+      since the last `sdd verify`
+
+      sdd check: 7 finding(s)'
+  - check: docs-site
+    passed: true
+    summary: "\nFor more info visit \e[1mhttps://github.com/ProperDocs/properdocs/discussions/33\e[0m\
+      \ and \e[1mhttps://properdocs.org/\e[0m\n\n(This warning was initiated by one of the plugins that\
+      \ you depend on.)\n\n----------------------------------------------------------------"

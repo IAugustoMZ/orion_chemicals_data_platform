@@ -1,0 +1,89 @@
+# Progress of the backlog, one entry per card (ADR-0023). Written only by `sdd`:
+# never edit by hand. Approvals are bound to the digest of the card's section of backlog.md.
+version: 1
+items:
+  '01':
+    state: merged
+    approvals:
+    - member: mentor
+      at: '2026-11-23T14:35:14+00:00'
+      digest: sha256:2d61853beac22f91dd4625a1ce2b441de2ecbf9aa4e0199f0816048f7edd9da7
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-11-23T14:35:16+00:00'
+      digest: sha256:2d61853beac22f91dd4625a1ce2b441de2ecbf9aa4e0199f0816048f7edd9da7
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/004-01-build-the-private-plant-model
+    commit: a404bae3be75376c6284b6384423028dc9420203
+    pull_request: ''
+    merged_at: '2026-11-23T14:49:18+00:00'
+  '02':
+    state: merged
+    approvals:
+    - member: mentor
+      at: '2026-11-23T14:51:02+00:00'
+      digest: sha256:141ca25d9dcdcc5a06764191021cd2f267a31b28454e22da8508283179f9ffa4
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-11-23T14:51:04+00:00'
+      digest: sha256:141ca25d9dcdcc5a06764191021cd2f267a31b28454e22da8508283179f9ffa4
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/004-02-generate-source-scoped-names-and
+    commit: 62e9968874fe53d3381cf1dafbe50c5fde50d884
+    pull_request: ''
+    merged_at: '2026-11-23T15:05:02+00:00'
+  '03':
+    state: merged
+    approvals:
+    - member: mentor
+      at: '2026-11-23T15:06:17+00:00'
+      digest: sha256:f8ca243fcf940c3bbb8dae8ea3c837756874ee042fa7c54ac56d1ddfd0cc0462
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-11-23T15:06:19+00:00'
+      digest: sha256:f8ca243fcf940c3bbb8dae8ea3c837756874ee042fa7c54ac56d1ddfd0cc0462
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/004-03-export-the-catalogue-and-private
+    commit: b7af6cfd1f47b7cfccec3e1e779ce0b712e608eb
+    pull_request: ''
+    merged_at: '2026-11-23T16:56:56+00:00'
+  '04':
+    state: merged
+    approvals:
+    - member: mentor
+      at: '2026-11-23T17:09:55+00:00'
+      digest: sha256:12f1b0f8f39f52bb1f0139cdbff0e914c6e9530e83c12bd4ff40744df9db191e
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-11-23T17:09:57+00:00'
+      digest: sha256:12f1b0f8f39f52bb1f0139cdbff0e914c6e9530e83c12bd4ff40744df9db191e
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/004-04-redact-internal-paths-from-catalogue
+    commit: ee6bab4701b6c1f019cec93af4d312c3abc3d99a
+    pull_request: ''
+    merged_at: '2026-11-23T17:19:33+00:00'
+  '05':
+    state: merged
+    approvals:
+    - member: mentor
+      at: '2026-11-23T18:05:38+00:00'
+      digest: sha256:e6a68ba9313c0283701c63538268d860bf88732cc7e3031bc949f261b7408b58
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-11-23T18:05:39+00:00'
+      digest: sha256:e6a68ba9313c0283701c63538268d860bf88732cc7e3031bc949f261b7408b58
+      git_identity: IZelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/004-05-keep-generated-fixtures-out-of-the
+    commit: 964a69bd2b959c29b18d4bcc9eb8e77695c9aa51
+    pull_request: ''
+    merged_at: '2026-11-23T18:14:41+00:00'

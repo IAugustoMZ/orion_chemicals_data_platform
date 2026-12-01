@@ -1,6 +1,6 @@
 # ADR-0030: We preserve exact timestamps and apply declared site rules
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-19
 - **Dossier:** specs/001-timeseries-source
 - **Requirements:** RT12. Refines [ADR-0029](0029-resolve-site-local-time-with-zoneinfo.md).
@@ -19,6 +19,10 @@ We retain original values and explicit UTC resolutions in `DecodedTimestamp` and
 numeric units for conversions. Both local formats use the declared site's fixed offset or IANA
 rules through `ZoneResolver`, which returns both candidates for a repeated reading and the exact
 first valid instant for a skipped reading.
+
+ISO-offset decoding validates the offset fields before conversion. Fractions require an
+explicit seconds field. Valid compact and colon-delimited offsets retain their exact value
+in the UTC calculation.
 
 ## Alternatives considered
 

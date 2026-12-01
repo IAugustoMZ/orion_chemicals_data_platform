@@ -1,24 +1,29 @@
 """The `tssource` command line: one Typer command per use case.
 
-Interfaces layer. Five commands exist: ``run``, ``config`` and ``report`` say "not implemented
-yet" (exit 1) until their cards arrive; ``bench`` (card 02) measures throughput; ``health``
-checks that the settings are readable (exit 0). Exit codes: 0 success, 1 not implemented or a
-handled ``TssourceError``, 2 usage error (Typer), 3 benchmark floor missed. Errors are one line,
-never a stack trace.
+Exit codes are 0 for success, 1 for handled failures or unavailable commands, 2 for
+usage errors and 3 when the benchmark misses its throughput floor.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from tssource.bootstrap import build_settings, resolve_time_table, run_bench
+from tssource.bootstrap import (
+    build_catalogue_use_case,
+    build_plant_use_case,
+    build_settings,
+    resolve_time_table,
+    run_bench,
+)
 from tssource.domain.benchmark import Format
 from tssource.domain.errors import TssourceError
+from tssource.domain.time.resolution import TimeRangeError
 
 app = typer.Typer(
     help=(
@@ -28,6 +33,57 @@ app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
 )
+plant_app = typer.Typer(
+    help="Generate the private synthetic plant inventory.", no_args_is_help=True
+)
+app.add_typer(plant_app, name="plant")
+catalog_app = typer.Typer(
+    help="Export the tag catalogue and private reference.", no_args_is_help=True
+)
+app.add_typer(catalog_app, name="catalog")
+
+BuildSeed = Annotated[int | None, typer.Option(min=0, help="Seed (default TSSOURCE_SEED).")]
+BuildOutput = Annotated[Path | None, typer.Option(help="Output directory (default TSSOURCE_OUT).")]
+
+
+@plant_app.command("build")
+def plant_build(
+    seed: BuildSeed = None,
+    out: BuildOutput = None,
+) -> None:
+    """Write the private truth/plant.json fixture and print its path."""
+    effective_seed, output_folder = _build_options(seed, out)
+    try:
+        path = build_plant_use_case().execute(effective_seed, output_folder)
+    except TssourceError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(str(path))
+
+
+@catalog_app.command("build")
+def catalog_build(seed: BuildSeed = None, out: BuildOutput = None) -> None:
+    """Publish the consumer catalogue and private reference, then print both paths."""
+    effective_seed, output_folder = _build_options(seed, out)
+    try:
+        consumer, reference = build_catalogue_use_case(effective_seed).execute(output_folder)
+    except TssourceError as error:
+        typer.echo(f"error: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(str(consumer))
+    typer.echo(str(reference))
+
+
+def _build_options(seed: int | None, out: Path | None) -> tuple[int, Path]:
+    """Resolve shared build defaults and translate invalid settings into usage errors."""
+    try:
+        settings = build_settings()
+    except TssourceError as error:
+        raise typer.BadParameter(str(error)) from error
+    effective_seed = settings.seed if seed is None else seed
+    if effective_seed < 0:
+        raise typer.BadParameter("TSSOURCE_SEED must be nonnegative.")
+    return effective_seed, settings.output_folder if out is None else out
 
 
 def _not_implemented(command: str) -> None:
@@ -96,8 +152,20 @@ def time_table(
 ) -> None:
     """Print a 24-hour civil-time resolution table for one fictional site and date."""
     try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", requested_date):
+            raise ValueError("expected YYYY-MM-DD")
         parsed_date = date.fromisoformat(requested_date)
+    except ValueError as error:
+        raise typer.BadParameter(
+            f"Invalid date {requested_date} for {site}. Use a valid YYYY-MM-DD date."
+        ) from error
+    try:
         rows = resolve_time_table(site, parsed_date)
+    except TimeRangeError as error:
+        raise typer.BadParameter(
+            f"The date {requested_date} is outside the supported UTC range for {site}. "
+            "Choose a date farther from the calendar boundary."
+        ) from error
     except ValueError as error:
         raise typer.BadParameter(str(error)) from error
     typer.echo("local | resolution | offsets | utc candidates")

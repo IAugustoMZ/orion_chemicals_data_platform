@@ -95,15 +95,16 @@ The full picture, with every rule and how it is enforced: **[how the harness wor
 | Spec | Kind | Where it is | G0 | G1 | G2 | G3 | G4 | G5 | G6 | G7 | Guide |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [000 · The SDD harness](specs/000-sdd-harness/prd.md) | enabler | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/000-sdd-harness/teaching-guide.md) |
-| [001 · Time-series source: global time core](specs/001-timeseries-source/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | ⚪ | ⏸️ | ⏸️ | [📘](specs/001-timeseries-source/teaching-guide.md) |
+| [001 · Time-series source: global time core](specs/001-timeseries-source/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/001-timeseries-source/teaching-guide.md) |
 | [002 · Harness: item-by-item flow and CI](specs/002-harness-item-flow/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/002-harness-item-flow/teaching-guide.md) |
 | [003 · Generator skeleton and throughput spike](specs/003-tssource-skeleton-spike/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/003-tssource-skeleton-spike/teaching-guide.md) |
+| [004 · Plant and tag catalogue](specs/004-plant-tag-catalogue/prd.md) | feature | done: released | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [📘](specs/004-plant-tag-catalogue/teaching-guide.md) |
 
 ✅ passed · 🟡 partly approved · ⚪ pending · 🟠 stale (changed after approval) · ❌ failed · ⏸️ blocked by an earlier gate
 <!-- sdd:status:end -->
 
 <!-- sdd:coverage:start -->
-Requirements RT01-RT42: in discovery **0** · specified **6** · delivered **0** · validated **0** · not started **36**. [Full traceability matrix](docs/requirements/traceability.md).
+Requirements RT01-RT42: in discovery **0** · specified **5** · delivered **0** · validated **3** · not started **34**. [Full traceability matrix](docs/requirements/traceability.md).
 <!-- sdd:coverage:end -->
 
 ## Quick start
@@ -116,8 +117,20 @@ poetry run pre-commit install     # the local gates run on every commit
 poetry run sdd status             # where every dossier is
 ```
 
-To explore the synthetic source's civil-time diagnostic, see the
+The synthetic source's civil-time diagnostic uses declared site rules and reports both UTC
+candidates for repeated hours. Its timestamp codec rejects malformed ISO offsets before
+converting to UTC. For commands and timestamp formats, see the
 [time-series source quick start](src/tssource/README.md).
+
+`poetry run tssource plant build --seed 42 --out data/ts_source` produces a private
+five-site inventory for repeatable fixture and sampling tests. See the
+[plant file contract](src/tssource/README.md#private-plant-fixture) for the output and access rules.
+`poetry run tssource catalog build --seed 42 --out data/ts_source` exports the current tag
+catalogue and its matching evaluator reference. Share `catalog/tags.parquet` and keep
+`truth/tag_key.parquet` with the private inventory.
+[Tag catalogue contract, error messages, and recovery](src/tssource/README.md#tag-catalogue-generation)
+For persistent Docker output, provision the bind mount for the service user.
+[Bind mount setup](src/tssource/README.md#persistent-docker-output)
 
 Before approving anything, put your names in [harness/team.yaml](harness/team.yaml).
 
