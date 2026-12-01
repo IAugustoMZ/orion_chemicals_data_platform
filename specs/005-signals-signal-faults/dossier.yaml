@@ -1,0 +1,66 @@
+# Dossier metadata (harness/how-it-works.md, "The dossier").
+# Edit freely: title, requirements (RT ids from docs/requirements/rt-catalog.yaml), rationale.
+# Never edit by hand: `approvals` (written by `sdd approve`, humans only) and `verification`
+# (written by `sdd verify`). Both are bound to content digests; a hand edit is detected.
+id: '005'
+slug: signals-signal-faults
+title: Portable process time series with optional AVEVA
+kind: feature
+created: 2026-12-01
+requirements:
+- RT02
+- RT17
+- RT28
+rationale: Supply portable seeded synthetic generation, optional AVEVA physical capture and exact replay
+  behind explicit source contracts (RT02). Preserve sampling policies (RT17), record backend provenance,
+  and separate measured fixture inputs from capacity projections (RT28). Other machines and CI must generate
+  fresh fixtures without proprietary dependencies. Sensor faults and YAML scenario evidence remain separate
+  work; this is not an industrial connection or capacity proof.
+approvals:
+  G1:
+  - member: mentor
+    at: '2026-12-01T11:29:06+00:00'
+    digest: sha256:7de406d1427b4e40f84d0297347f948d9eca137c6e3febcba40d929ab909e4f8
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Replace the 50-line cap with a concise, complete specification organized by backlog card.
+  - member: mentee
+    at: '2026-12-01T11:29:14+00:00'
+    digest: sha256:7de406d1427b4e40f84d0297347f948d9eca137c6e3febcba40d929ab909e4f8
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Replace the 50-line cap with a concise, complete specification organized by backlog card.
+  G2:
+  - member: mentor
+    at: '2026-12-01T11:31:06+00:00'
+    digest: sha256:b35d36b8fb415889ed1a7643352104e27e60d8df81d4b94e2f66bf9e230fefa6
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Align specification-size wording with ADR-0037; cards and acceptance criteria unchanged.
+  - member: mentee
+    at: '2026-12-01T11:31:22+00:00'
+    digest: sha256:b35d36b8fb415889ed1a7643352104e27e60d8df81d4b94e2f66bf9e230fefa6
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Align specification-size wording with ADR-0037; cards and acceptance criteria unchanged.
+  G3:
+  - member: mentor
+    at: '2026-12-01T11:17:51+00:00'
+    digest: sha256:f8062560ef45f1a5fd3bcaa9e8da3fb6e1a65348703ec1ac7be17d1ceb3f9a90
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Use existing CLI, explicit end-of-history replay, and one probe on a disposable model copy.
+  - member: mentee
+    at: '2026-12-01T11:18:06+00:00'
+    digest: sha256:f8062560ef45f1a5fd3bcaa9e8da3fb6e1a65348703ec1ac7be17d1ceb3f9a90
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Use existing CLI, explicit end-of-history replay, and one probe on a disposable model copy.
+  G4:
+  - member: mentor
+    at: '2026-12-01T12:38:14+00:00'
+    digest: sha256:2c1ceba8f451a75a5ce6c7488132fa46b602c1ba2705ea3f16c8e0dff4460f0d
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Accept simple reference process, documented AVEVA inputs, retained failure artifacts, and focused
+      smoke proof.
+  - member: mentee
+    at: '2026-12-01T12:38:23+00:00'
+    digest: sha256:2c1ceba8f451a75a5ce6c7488132fa46b602c1ba2705ea3f16c8e0dff4460f0d
+    git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+    note: Accept simple reference process, documented AVEVA inputs, retained failure artifacts, and focused
+      smoke proof.
+verification: null

@@ -4,14 +4,14 @@
 
 Each technical requirement of the [catalogue](README.md), the dossiers that cite it and how far it got: *in discovery* (cited), *specified* (G4 passed), *delivered* (G6 passed), *validated* (G7 passed). Enablers support requirements but never deliver them.
 
-Requirements RT01-RT42: in discovery **0** · specified **8** · delivered **0** · validated **0** · not started **34**.
+Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0** · validated **0** · not started **33**.
 
 ## 01 / Data integration and ingestion
 
 | RT | Phase | First | Requirement | Specs | Status |
 |---|---|---|---|---|---|
 | RT01 | P | ★ | Each integration shall use an authorised read interface, with no credentials that allow commands or changes in the industrial system. | — | not started |
-| RT02 | P |  | Each source shall have an integration contract with an owner, interface, fields, identifier, time reference, extraction limits, frequency and available history. | — | not started |
+| RT02 | P |  | Each source shall have an integration contract with an owner, interface, fields, identifier, time reference, extraction limits, frequency and available history. | [005](../../specs/005-signals-signal-faults/prd.md) | specified |
 | RT03 | P |  | Historical and incremental loads shall record the requested interval and the interval actually received. | — | not started |
 | RT04 | P |  | The resume point (checkpoint) shall advance only after the source data has been preserved and the load completed successfully. | — | not started |
 | RT05 | P |  | Transient failures shall have bounded retries, progressive back-off and logging; permanent failures shall require visible intervention. | — | not started |
@@ -31,7 +31,7 @@ Requirements RT01-RT42: in discovery **0** · specified **8** · delivered **0**
 | RT14 | P |  | Quality rules shall have a version, scope, severity and a defined destination: publish, alert or keep pending. | — | not started |
 | RT15 | P |  | Compatible schema extensions shall be accepted; incompatible changes shall block only the affected publication and produce a diagnosis. | — | not started |
 | RT16 | A |  | Documents shall preserve content, ID, origin, revision and known links to equipment, system or area. | — | not started |
-| RT17 | P |  | Completeness shall only be computed when the expected frequency or quantity is defined. | [004](../../specs/004-plant-tag-catalogue/prd.md) | specified |
+| RT17 | P |  | Completeness shall only be computed when the expected frequency or quantity is defined. | [004](../../specs/004-plant-tag-catalogue/prd.md), [005](../../specs/005-signals-signal-faults/prd.md) | specified |
 | RT18 | A |  | Observed values shall be distinguishable from estimated ones, with the estimation method and parameters. | — | not started |
 | RT19 | P |  | Common rules of identity, unit, time and quality shall produce the same result for every consumer. | — | not started |
 
@@ -52,7 +52,7 @@ Requirements RT01-RT42: in discovery **0** · specified **8** · delivered **0**
 
 | RT | Phase | First | Requirement | Specs | Status |
 |---|---|---|---|---|---|
-| RT28 | P | ★ | Sizing shall declare tags, frequencies, average size, history, concurrency and growth, separating measurement from projection. | [003](../../specs/003-tssource-skeleton-spike/prd.md), [004](../../specs/004-plant-tag-catalogue/prd.md) | specified |
+| RT28 | P | ★ | Sizing shall declare tags, frequencies, average size, history, concurrency and growth, separating measurement from projection. | [003](../../specs/003-tssource-skeleton-spike/prd.md), [004](../../specs/004-plant-tag-catalogue/prd.md), [005](../../specs/005-signals-signal-faults/prd.md) | specified |
 | RT29 | P | ★ | The prototype shall measure sustained throughput, load duration, delay between availability and publication, and resources used. | [003](../../specs/003-tssource-skeleton-spike/prd.md) | specified |
 | RT30 | A |  | Scaling to the whole plant depends on a test at the required scale; the prototype does not prove industrial capacity by extrapolation. | — | not started |
 | RT31 | P |  | Queries shall declare period, resolution and return limits, with pagination or controlled export for large datasets. | — | not started |

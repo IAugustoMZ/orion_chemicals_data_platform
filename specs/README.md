@@ -11,5 +11,6 @@ Every piece of work is a *dossier*: one folder with one artifact per phase of th
 | [002 · Harness: item-by-item flow and CI](002-harness-item-flow/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](002-harness-item-flow/teaching-guide.md) |
 | [003 · Generator skeleton and throughput spike](003-tssource-skeleton-spike/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](003-tssource-skeleton-spike/teaching-guide.md) |
 | [004 · Plant and tag catalogue](004-plant-tag-catalogue/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](004-plant-tag-catalogue/teaching-guide.md) |
+| [005 · Portable process time series with optional AVEVA](005-signals-signal-faults/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | ⚪ | ⏸️ | ⏸️ | [📘](005-signals-signal-faults/teaching-guide.md) |
 
 ✅ passed · 🟡 partly approved · ⚪ pending · 🟠 stale (changed after approval) · ❌ failed · ⏸️ blocked by an earlier gate

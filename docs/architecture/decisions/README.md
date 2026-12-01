@@ -50,3 +50,16 @@ ADR is listed here and has a status and a date.
 | ADR | Decision | Status |
 |---|---|---|
 | [0031](0031-separate-the-consumer-catalogue-from-plant-truth.md) | We separate the consumer catalogue from plant truth | Accepted |
+
+## Process time series (dossier 005)
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0032](0032-expose-signal-validation-through-a-bounded-local-command.md) | We expose signal validation through a bounded local command | Proposed |
+| [0033](0033-separate-signals-faults-and-scenario-evidence.md) | We separate signals, faults and scenario evidence into dependent dossiers | Accepted |
+| [0034](0034-generate-process-trajectories-with-aveva-and-replay-captures.md) | We generate process trajectories with AVEVA and replay accepted captures | Superseded by ADR-0035 |
+| [0035](0035-support-portable-generation-and-explicit-backend-selection.md) | We support portable generation and explicit backend selection | Accepted |
+| [0036](0036-expose-source-operations-through-local-commands.md) | We expose source operations through local commands | Accepted |
+| [0037](0037-size-execution-specifications-by-complete-contracts.md) | We size execution specifications by complete contracts | Accepted |
+| [0038](0038-isolate-the-local-aveva-sdk-and-runtime.md) | We isolate the local AVEVA SDK and runtime | Accepted |
+| [0039](0039-preserve-process-captures-with-verified-manifests.md) | We preserve process captures with verified manifests | Accepted |

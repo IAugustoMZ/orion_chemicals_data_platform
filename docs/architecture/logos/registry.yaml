@@ -15,6 +15,11 @@
 #   url      the official logo
 
 logos:
+  - name: AVEVA
+    aliases: [AVEVA Process Simulation, SimCentral]
+    # Official header asset; HTTP 200 and image/svg+xml verified during dossier 005 G4.
+    url: https://www.aveva.com/content/dam/aveva/images/logos/aveva/header-logo.svg
+
   # Languages, packaging and runtime
   - name: Python
     url: https://cdn.simpleicons.org/python/3776AB

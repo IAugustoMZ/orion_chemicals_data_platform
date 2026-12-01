@@ -15,6 +15,7 @@ introduces them.
 | **Approval** | one team member's "yes" to a human gate, bound to the digest of its artifacts |
 | **Artifact** | a Markdown file of a dossier produced in a phase (`prd.md`, `spec.md`, ...) |
 | **Blocked** | gate state: an earlier gate has not passed, so this one cannot be judged yet |
+| **Capture** (process source) | accepted stored process values with source provenance, actual history and integrity metadata |
 | **Checkpoint** (data) | the resume point of an incremental load; must advance only after the data is preserved (RT04) |
 | **Civil time** | the clock reading under a site's calendar and time-zone rules |
 | **Canonical tag name** | the exact spelling of a tag under the versioned fixture grammar |
@@ -51,6 +52,7 @@ introduces them.
 | **PRD** | Product Requirements Document: the validated product intent of phase 1 |
 | **Readiness** | an artifact is ready when it keeps every template section and has no `TODO(sdd)` |
 | **Reception time** | when a receiving system obtained a record |
+| **Replay** (process source) | exact reading of accepted stored values without rerunning the generating simulator |
 | **RQ** | a business requirement of the Business Case Canvas (RQ01-RQ25), the source of the RTs |
 | **RT** | a technical requirement of the Orion Chemicals catalogue (RT01-RT42) |
 | **Scan class** | a point's sampling policy, including periodic, laboratory and report-by-exception |

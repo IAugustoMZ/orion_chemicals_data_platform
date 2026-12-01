@@ -49,6 +49,10 @@ This repository builds that platform **the way we want AI-assisted software to b
 
 ## Start here
 
+Dossier [005](specs/005-signals-signal-faults/spec.md) has an approved design for portable
+process generation, optional AVEVA capture and exact replay. Its implementation cards and
+live simulator proof are still pending; the planned source commands are not available yet.
+
 | If you are… | Start with | Then |
 |---|---|---|
 | 🎓 **Learning** (the mentee, or anyone curious) | the [learning path](docs/learn/README.md) | [how the harness works](harness/how-it-works.md), then the [teaching guides](specs/README.md) |
@@ -99,12 +103,13 @@ The full picture, with every rule and how it is enforced: **[how the harness wor
 | [002 · Harness: item-by-item flow and CI](specs/002-harness-item-flow/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/002-harness-item-flow/teaching-guide.md) |
 | [003 · Generator skeleton and throughput spike](specs/003-tssource-skeleton-spike/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/003-tssource-skeleton-spike/teaching-guide.md) |
 | [004 · Plant and tag catalogue](specs/004-plant-tag-catalogue/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/004-plant-tag-catalogue/teaching-guide.md) |
+| [005 · Portable process time series with optional AVEVA](specs/005-signals-signal-faults/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | ⚪ | ⏸️ | ⏸️ | [📘](specs/005-signals-signal-faults/teaching-guide.md) |
 
 ✅ passed · 🟡 partly approved · ⚪ pending · 🟠 stale (changed after approval) · ❌ failed · ⏸️ blocked by an earlier gate
 <!-- sdd:status:end -->
 
 <!-- sdd:coverage:start -->
-Requirements RT01-RT42: in discovery **0** · specified **8** · delivered **0** · validated **0** · not started **34**. [Full traceability matrix](docs/requirements/traceability.md).
+Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0** · validated **0** · not started **33**. [Full traceability matrix](docs/requirements/traceability.md).
 <!-- sdd:coverage:end -->
 
 ## Quick start
