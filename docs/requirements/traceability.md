@@ -31,7 +31,7 @@ Requirements RT01-RT42: in discovery **0** · specified **5** · delivered **0**
 | RT14 | P |  | Quality rules shall have a version, scope, severity and a defined destination: publish, alert or keep pending. | — | not started |
 | RT15 | P |  | Compatible schema extensions shall be accepted; incompatible changes shall block only the affected publication and produce a diagnosis. | — | not started |
 | RT16 | A |  | Documents shall preserve content, ID, origin, revision and known links to equipment, system or area. | — | not started |
-| RT17 | P |  | Completeness shall only be computed when the expected frequency or quantity is defined. | [004](../../specs/004-plant-tag-catalogue/prd.md) | validated |
+| RT17 | P |  | Completeness shall only be computed when the expected frequency or quantity is defined. | [004](../../specs/004-plant-tag-catalogue/prd.md), [005](../../specs/005-signals-signal-faults/prd.md) | validated |
 | RT18 | A |  | Observed values shall be distinguishable from estimated ones, with the estimation method and parameters. | — | not started |
 | RT19 | P |  | Common rules of identity, unit, time and quality shall produce the same result for every consumer. | — | not started |
 
@@ -52,7 +52,7 @@ Requirements RT01-RT42: in discovery **0** · specified **5** · delivered **0**
 
 | RT | Phase | First | Requirement | Specs | Status |
 |---|---|---|---|---|---|
-| RT28 | P | ★ | Sizing shall declare tags, frequencies, average size, history, concurrency and growth, separating measurement from projection. | [003](../../specs/003-tssource-skeleton-spike/prd.md), [004](../../specs/004-plant-tag-catalogue/prd.md) | validated |
+| RT28 | P | ★ | Sizing shall declare tags, frequencies, average size, history, concurrency and growth, separating measurement from projection. | [003](../../specs/003-tssource-skeleton-spike/prd.md), [004](../../specs/004-plant-tag-catalogue/prd.md), [005](../../specs/005-signals-signal-faults/prd.md) | validated |
 | RT29 | P | ★ | The prototype shall measure sustained throughput, load duration, delay between availability and publication, and resources used. | [003](../../specs/003-tssource-skeleton-spike/prd.md) | specified |
 | RT30 | A |  | Scaling to the whole plant depends on a test at the required scale; the prototype does not prove industrial capacity by extrapolation. | — | not started |
 | RT31 | P |  | Queries shall declare period, resolution and return limits, with pagination or controlled export for large datasets. | — | not started |

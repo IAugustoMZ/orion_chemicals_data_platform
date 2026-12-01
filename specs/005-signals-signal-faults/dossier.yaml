@@ -1,0 +1,18 @@
+# Dossier metadata (harness/how-it-works.md, "The dossier").
+# Edit freely: title, requirements (RT ids from docs/requirements/rt-catalog.yaml), rationale.
+# Never edit by hand: `approvals` (written by `sdd approve`, humans only) and `verification`
+# (written by `sdd verify`). Both are bound to content digests; a hand edit is detected.
+id: '005'
+slug: signals-signal-faults
+title: Signals and signal faults
+kind: feature
+created: 2026-12-01
+requirements:
+- RT17
+- RT28
+rationale: Build deterministic plant-derived signals and labelled sensor faults for later acquisition
+  and quality tests. Preserve the distinction between periodic and report-by-exception points (RT17),
+  and declare the default plant, time grids and fault-rate inputs for later measured sizing (RT28). This
+  supplies synthetic fixtures rather than full platform completeness or capacity proof.
+approvals: {}
+verification: null

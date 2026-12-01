@@ -99,6 +99,7 @@ The full picture, with every rule and how it is enforced: **[how the harness wor
 | [002 · Harness: item-by-item flow and CI](specs/002-harness-item-flow/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/002-harness-item-flow/teaching-guide.md) |
 | [003 · Generator skeleton and throughput spike](specs/003-tssource-skeleton-spike/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/003-tssource-skeleton-spike/teaching-guide.md) |
 | [004 · Plant and tag catalogue](specs/004-plant-tag-catalogue/prd.md) | feature | done: released | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [📘](specs/004-plant-tag-catalogue/teaching-guide.md) |
+| [005 · Signals and signal faults](specs/005-signals-signal-faults/prd.md) | feature | Discover (G1) | ✅ | ⚪ | ⏸️ | ⏸️ | ⏸️ | ⏸️ | ⏸️ | ⏸️ | not yet |
 
 ✅ passed · 🟡 partly approved · ⚪ pending · 🟠 stale (changed after approval) · ❌ failed · ⏸️ blocked by an earlier gate
 <!-- sdd:status:end -->
