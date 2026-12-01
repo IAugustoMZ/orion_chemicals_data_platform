@@ -3,7 +3,7 @@
 version: 1
 items:
   '01':
-    state: verified
+    state: merged
     approvals:
     - member: mentor
       at: '2026-12-01T13:08:23+00:00'
@@ -16,6 +16,23 @@ items:
       git_identity: Icaro Zelioli <i.augustomz@gmail.com>
       note: ''
     branch: feat/005-01-source-contracts-explicit-backend
+    commit: c2d228b23b861b1ea2e63276464a037038057311
+    pull_request: ''
+    merged_at: '2026-12-01T15:09:36+00:00'
+  '02':
+    state: approved
+    approvals:
+    - member: mentor
+      at: '2026-12-01T17:13:00+00:00'
+      digest: sha256:2789881c915376f79ef4171a821ba8bd77803a3379965418974beb5f8d89fe21
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-01T17:32:26+00:00'
+      digest: sha256:2789881c915376f79ef4171a821ba8bd77803a3379965418974beb5f8d89fe21
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/005-02-bounded-aveva-capability-proof-and
     commit: ''
     pull_request: ''
     merged_at: null

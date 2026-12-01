@@ -138,14 +138,18 @@ reducing test detail does not remove either deliverable or the real live proof.
 - **Depends on:** 01.
 - **Context:** APS and a matching SDK are present, but live connection, Dynamics, sampling and
   snapshot restoration are unproven. Many model variables do not establish realistic sensor
-  coverage. Resolve these risks before implementing a broad exporter.
+  coverage. Card 01 is merged: native source contracts, point/time validation, `SourceError`
+  and lazy explicit selection now exist. Reuse those boundaries and resolve the physical
+  risks before implementing a broad exporter.
 - **What:** A supervised Python capability operation and private capability/inventory report
   for one owned fictional model copy; no full-hour dataset yet.
 - **How:**
-  1. Propose `application/aveva_capabilities.py` with `InspectAveva` and `AvevaSession` port;
+  1. Add `application/aveva_capabilities.py` with `InspectAveva` and an `AvevaSession` Protocol;
      `infrastructure/aveva/session.py` adapts the matching SDK into native typed results.
      Use the local paths and documented operations in [aveva-research.md](aveva-research.md),
-     not guessed COM/OPC interfaces. G4 specifies the authorised optional Poetry arrangement.
+     not guessed COM/OPC interfaces. Reuse card 01's `SourcePoint`, time mapping and
+     `SourceError`; keep SDK objects behind the adapter. Use G4's optional Windows-only
+     `pythonnet==3.0.5` group, explicit netfx loading and external SDK root.
   2. Isolate imports behind explicit AVEVA selection in bootstrap. Verify runtime/build and
      normal licensed session without inspecting licence files. Inventory installed C1 detailed
      engineering/G2 deethanizer candidates; select by dynamic readiness and instrument roles.
@@ -153,10 +157,16 @@ reducing test detail does not remove either deliverable or the real live proof.
      declared initial condition, execute a bounded single step and read actual time/status.
      Establish whether batched reads are coherent at a paused solved step. Do not interpret
      `RunDynamics` dispatch acknowledgement as completion or close unrelated simulations.
+     Prefer G2 Detailed Engineering, using C1 only for a recorded model-specific reason.
+     Follow the approved Process/Pro 1, FluidFlow and Dynamics initialization sequence;
+     verify the one-second step and two baseline restorations under G4's deadlines.
   4. Report equipment and role counts for physical states, ideal measurements, controller
      PV/SP/output, actuators and analyzers. Choose about ten justified mapped channels across
      related equipment; identify inferred ideal measurements explicitly. Confirm model/output
      usage rights before creating reusable or redistributable fixtures.
+     Verify the ten candidate controller channels in spec.md against live metadata; retain
+     actual units and the mapping fingerprint. Export the owned dynamic `prepared.simx`
+     and `prepared.json` privately with model/baseline/library/runtime identities.
   5. Convert missing dependencies, session/licence unavailability, timeout, unsupported grid
      or inadequate state restoration into bounded diagnostics. Do not substitute synthetic
      output or blindly retry a possibly completed mutation.
