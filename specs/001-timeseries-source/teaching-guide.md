@@ -222,6 +222,13 @@ Compare the same date in India to see an ordinary observed day.
 
 ## 12. Pitfalls and what we would do differently
 
+A documentation or approval-only pull request can fail the dependency audit when a vulnerability
+is disclosed after the lockfile was last verified. PR #41 exposed `PYSEC-2026-4402` in
+`virtualenv`, which `pre-commit` brings into the development environment. Updating that one
+package through Poetry refreshed its version and verified distribution hashes while retaining
+the dependency constraints and every CI check. The audit must run against the installed locked
+environment; changing a local tool installation alone would leave CI using the vulnerable lock.
+
 A one-minute probe preserves the input's seconds, so it can land beyond the actual gap
 boundary. A whole-second fixture cannot reveal a loss of fractional precision. Similarly,
 testing the resolver with a parsed datetime does not prove the decoder can read the original

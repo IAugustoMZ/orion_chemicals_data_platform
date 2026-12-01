@@ -120,6 +120,22 @@ Independent validation on the PR #27 merge used the assembled codec and installe
 
 ## Build log
 
+PR #41's dependency audit reported `PYSEC-2026-4402` in the locked `virtualenv` 21.14.12,
+a transitive development dependency of `pre-commit`. The maintenance command
+`poetry update virtualenv --lock` selected 21.15.14, above the advisory's fixed version
+21.14.13, and changed only that package's version and distribution hashes. No dependency
+constraint, application code or CI check was changed. The advisory is recorded at
+[the upstream security report](https://github.com/pypa/virtualenv/security/advisories/GHSA-cx6f-vjhg-g3cc).
+
+After installing the updated lock with `poetry install --with docs,tssource`, the exact CI
+dependency command, `poetry run pip-audit --skip-editable --progress-spinner off`, exited 0
+with no known vulnerabilities. `poetry check --lock`, Linux-target type checking
+(`poetry run mypy --platform linux`) and the strict documentation build also passed. The local
+Windows verification is not a clean G5 result: native mypy reports the existing `os.fchmod`
+calls as unavailable and pytest reports 22 failures and 373 passes. Linux GitHub Actions must
+confirm the complete suite for the pushed commit; these local failures are not waived or
+recorded as passing verification.
+
 The task checklist and marked acceptance tests shipped with `87efef9`. After PR #24 merged,
 the local feature ref was reconstructed at that verified commit so the SDD command could record
 the merge. The independent component test run passed. The exploratory cases above found
