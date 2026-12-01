@@ -206,9 +206,13 @@ is introduced. These are implementation obligations, not completed security veri
 
 ## 10. How we tested it
 
-At this checkpoint only document consistency, whitespace and strict documentation-site builds
-have been checked. No process backend, live connection, synthetic renderer or capture has been
-tested because none has been implemented. G5 is pending.
+At this checkpoint document consistency, whitespace and strict documentation-site builds
+passed. The full existing Windows suite also ran: 373 tests passed and 22 plant/catalogue
+CLI tests failed in code unchanged from main, with `os.fchmod` unavailable in observed traces.
+Windows mypy reported two matching attribute errors; a separate Linux-platform mypy check
+passed. The [validation log](validation.md) records those limits. No process backend, live
+connection, synthetic renderer or capture has been tested because none has been implemented.
+G5 is pending; do not present these baseline checks as feature acceptance.
 
 The approved strategy is six focused smoke groups with representative failure cases. Real
 licensed capability/pilot runs are separate from portable recorded regressions. A skipped

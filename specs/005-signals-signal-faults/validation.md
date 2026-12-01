@@ -7,8 +7,10 @@
 
 ## Verification (G5)
 
-TODO(sdd): The result of the last `poetry run sdd verify 005`: commit, date, each check and
-its verdict. G5 must be *passed* (not stale) when we approve G6.
+G5 is pending. No `sdd verify 005` result or implementation acceptance is claimed.
+At the design checkpoint, G0-G4 passed and all implementation cards still awaited their
+individual approvals. Dossier/whitespace checks and the strict documentation build passed
+apart from the eight pre-existing warnings in dossiers 000-004.
 
 ## Code review
 
@@ -46,8 +48,21 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 
 ## Build log
 
-TODO(sdd): Short log of the build loop: iterations, failed verifications and what fixed them,
-escalations to us and our answers. Honest history, not a success story.
+2026-12-01, design checkpoint `5312dc9`: ran the full pre-commit suite before publishing
+the documentation branch. Windows strict mypy reports `os.fchmod` missing from `os` in
+`src/tssource/infrastructure/plant_json.py:48` and `catalogue_parquet.py:144`. Both files
+are unchanged from origin/main, whose source contains the same calls. This is a baseline
+platform failure, not new process-source code. Do not silently change those writers in
+the design PR. The full Windows test run completed with 373 passed and 22 failed, all failed
+tests in the unchanged plant/catalogue CLI suites. Observed traces include unavailable
+`os.fchmod`; no process-source implementation tests exist yet. `git diff origin/main --
+src tests pyproject.toml poetry.lock` identifies only the component README, confirming
+implementation/test/dependency files match main.
+
+The separate `poetry run mypy --platform linux` diagnostic passed for 112 files. It does
+not replace the failed Windows check. Formatting/lint, metadata, architecture, sync and
+dossier hooks passed. The detect-secrets hook was rerun after the validation-log edit and
+passed with no baseline change. The full Windows pre-commit result remains non-success.
 
 ## Review notes (optional)
 
