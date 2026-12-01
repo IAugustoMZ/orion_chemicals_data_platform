@@ -7,7 +7,11 @@
 
 ## Verification (G5)
 
-G5 is pending. No `sdd verify 005` result or implementation acceptance is claimed.
+The dossier's G5 is pending; `sdd verify 005` has not been run for the complete six-card build.
+Card 01 passed `poetry run sdd item verify 005 01` in Linux: all ten checks passed and
+the harness recorded the card as verified. Total test coverage is 94% (85% required).
+The 19 focused source-contract checks pass on both Windows and Linux. This verifies the
+native contract/selection card only; no concrete generator or physical feasibility is claimed.
 At the design checkpoint, G0-G4 passed and all implementation cards still awaited their
 individual approvals. Dossier/whitespace checks and the strict documentation build passed
 apart from the eight pre-existing warnings in dossiers 000-004.
@@ -47,6 +51,33 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 - [ ] Teaching guide complete
 
 ## Build log
+
+2026-12-01, card 01: implemented native source contracts, explicit lazy selection and
+role-specific Protocol ports, with AC1-AC7 smoke checks. Validation precedes factory
+construction; source failures propagate without fallback. Existing plant policies and
+explicit unit/type-compatible mappings are preserved. No vendor import, dependency change,
+concrete source adapter, file publication or CLI command is introduced.
+
+Verified using Python 3.11 in temporary Docker image `orion/005-quality:local`, with Poetry
+2.3.4 and the unchanged lockfile (`poetry install --with docs,tssource`). The shared workspace
+was mounted for `poetry run sdd item verify 005 01`; the Linux Poetry environment was isolated
+under `/opt/poetry-envs`, with `POETRY_VIRTUALENVS_IN_PROJECT=false` and the host `.venv`
+mounted read-only. Formatting, lint, strict typing, import contracts, full tests/coverage,
+security, secrets, dependency audit, repository consistency and strict site build all passed.
+The eight existing consistency warnings from dossiers 000-004 remain; dossier 005 adds none.
+
+During initial container setup, Poetry detected and partially removed the Windows `.venv`
+before the operation was stopped. Restored its locked dependencies through Poetry, then
+reinstalled four packages with missing files after preserving their metadata in ignored
+`.cache/005-env-repair`. The final installed-file audit found no missing files; focused tests,
+strict Linux-target typing (128 source files) and the strict site build passed on the host.
+The Linux check environment then used an explicit separate environment and read-only host
+environment mount. Project dependency declarations and lockfile are unchanged.
+
+Card 01 documentation upkeep covers ADR-0035's implementation note, the module/data/sequence
+diagrams, root/component READMEs and this guide's actual code tour. Source commands and the
+live AVEVA proof remain future work. T03 stays open until PR delivery; GitHub CLI sign-in was
+declined, so delivery will provide the pushed branch and a PR creation link for the operator.
 
 2026-12-01, design checkpoint `5312dc9`: ran the full pre-commit suite before publishing
 the documentation branch. Windows strict mypy reports `os.fchmod` missing from `os` in
