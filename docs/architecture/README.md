@@ -4,10 +4,11 @@ What exists today, how it is organised, and the shape of the platform it is mean
 container-level view of what runs is in [deployment.md](deployment.md); every *why* is an ADR in
 [decisions/](decisions/README.md).
 
-## 1. The repository today: a harness, not yet a platform
+## 1. The repository today: harness and source foundations
 
-Dossier 000 built the spec-driven development harness. No platform feature exists yet: each one
-will arrive through its own dossier, starting from the requirements.
+Dossier 000 built the spec-driven development harness. The time-series source now includes
+benchmark, civil-time, plant and catalogue foundations. Further platform features arrive
+through their own dossiers, starting from the requirements.
 
 ```mermaid
 flowchart LR
@@ -242,6 +243,13 @@ operator reruns with the intended seed before handing off the pair.
 [ADR-0031](decisions/0031-separate-the-consumer-catalogue-from-plant-truth.md)
 
 ## 3.4 Reference platform practices
+
+The approved [005 process-source design](../../specs/005-signals-signal-faults/spec.md) adds
+a planned source domain, small application ports, optional vendor-session adapter and private
+capture/replay boundary. These modules are not implemented at this checkpoint. The source
+contract card comes first, followed by a real AVEVA capability proof; portable generation
+and replay do not count as physical success. See the design's before/after diagrams and
+[teaching guide](../../specs/005-signals-signal-faults/teaching-guide.md).
 
 The industrial data platform we studied (Kairon) contributes its *high-level architecture*, not
 its technology choices:

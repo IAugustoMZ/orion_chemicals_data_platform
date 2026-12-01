@@ -24,6 +24,11 @@ docker compose run --rm tssource bench --format parquet --seconds 60 --out /data
 
 ## Persistent Docker output
 
+The [005 execution contract](../../specs/005-signals-signal-faults/spec.md) approves a future
+`source` command group with a synthetic default, optional physical capture and exact replay.
+Those commands are not implemented yet. Existing commands below remain the runnable interface;
+follow the dossier's individually approved cards before attempting the physical SDK proof.
+
 On rootful Linux with the default UID mapping, provision a fresh output directory with
 `sudo install -d -m 0755 -o 10001 -g 10001 data/ts_source`. If Docker already created the
 directory, inspect its contents and ownership before changing them. For an empty directory,

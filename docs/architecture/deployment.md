@@ -44,6 +44,12 @@ including running it without Docker.
 
 ## Rules for every future service
 
+The approved [005 design](../../specs/005-signals-signal-faults/spec.md) treats licensed
+AVEVA simulation as external Windows experiment authoring. Planned synthetic/replay commands
+use the existing portable environment; no new service, port or image has been deployed.
+Do not infer that AVEVA runs inside the Linux container or is available on other machines.
+The owned-model runtime boundary is recorded in [ADR-0038](decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md).
+
 A dossier that adds a service to `compose.yaml` follows the baseline of
 [security.md](../../harness/security.md) and documents it here, in the same change:
 

@@ -4,14 +4,14 @@
 
 Each technical requirement of the [catalogue](README.md), the dossiers that cite it and how far it got: *in discovery* (cited), *specified* (G4 passed), *delivered* (G6 passed), *validated* (G7 passed). Enablers support requirements but never deliver them.
 
-Requirements RT01-RT42: in discovery **0** · specified **8** · delivered **0** · validated **0** · not started **34**.
+Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0** · validated **0** · not started **33**.
 
 ## 01 / Data integration and ingestion
 
 | RT | Phase | First | Requirement | Specs | Status |
 |---|---|---|---|---|---|
 | RT01 | P | ★ | Each integration shall use an authorised read interface, with no credentials that allow commands or changes in the industrial system. | — | not started |
-| RT02 | P |  | Each source shall have an integration contract with an owner, interface, fields, identifier, time reference, extraction limits, frequency and available history. | — | not started |
+| RT02 | P |  | Each source shall have an integration contract with an owner, interface, fields, identifier, time reference, extraction limits, frequency and available history. | [005](../../specs/005-signals-signal-faults/prd.md) | specified |
 | RT03 | P |  | Historical and incremental loads shall record the requested interval and the interval actually received. | — | not started |
 | RT04 | P |  | The resume point (checkpoint) shall advance only after the source data has been preserved and the load completed successfully. | — | not started |
 | RT05 | P |  | Transient failures shall have bounded retries, progressive back-off and logging; permanent failures shall require visible intervention. | — | not started |

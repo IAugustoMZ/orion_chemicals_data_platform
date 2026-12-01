@@ -1,0 +1,270 @@
+# Teaching guide · 005 · Portable process time series with optional AVEVA
+
+> Design checkpoint after G4. This branch contains approved documents, not the six built
+> cards. Source commands, classes and physical proof described as planned below are not yet
+> implemented. Each card must update this guide against its actual code and evidence before
+> its PR; the complete implemented guide is reviewed at G6.
+
+## 1. The problem in plain words
+
+A time series is a sequence of values associated with instants. A process measurement often
+changes because other equipment or operating conditions changed. Generating unrelated random
+numbers misses those relationships. A sensor defect is different again: the physical process
+may be healthy while its observed value is wrong. This dossier creates the clean reference;
+the later fault dossier changes observations separately.
+
+We have one licensed AVEVA workstation. It can potentially supply physically coupled model
+trajectories, but its automation still needs proof. Other machines need useful fresh data
+without that installation. The accepted design therefore has a small seeded synthetic
+reference process, optional physical capture, and replay of accepted captured values.
+
+## 2. Requirements served
+
+| Requirement | Meaning here | Planned proof |
+|---|---|---|
+| RT02 | A source states what it exposes, who owns it, how time/identity work and what history is available | B01/B02/B04: compare the contract with actual probe/capture examples |
+| RT17 | An evaluation grid is not automatically a source-arrival schedule | B01/B03/B04/B05: retain null expected intervals for exception/lab policies |
+| RT28 | State actual measured fixture inputs without pretending they prove plant-wide capacity | B02-B06: counts, grid, coverage, bytes and elapsed run time |
+
+The [traceability matrix](../../docs/requirements/traceability.md) records progress. None of
+these fixtures completes platform completeness scoring or the full capacity spreadsheet.
+
+## 3. Architecture before and after
+
+Current implementation builds plant/catalogue metadata and offers benchmark load; there is
+no process-source renderer or source command yet.
+
+```mermaid
+flowchart LR
+    C["Existing commands"] --> B["Bootstrap"]
+    B --> P["Plant and catalogue operations"]
+    B --> K["Benchmark operation"]
+```
+
+The approved target adds a source boundary with portable and physical adapters.
+
+```mermaid
+flowchart LR
+    C["Planned source commands"] --> U["Native source operations"]
+    S["Seeded reference process"] --> U
+    A["<img src='https://cdn.simpleicons.org/python/3776AB' width='28' height='28'/><br/>Python SDK adapter"] --> U
+    A --> V["<img src='https://www.aveva.com/content/dam/aveva/images/logos/aveva/header-logo.svg' width='64' height='28'/><br/>AVEVA<br/>owned external model"]
+    U --> F["Private accepted capture"]
+    R["Read-only replay"] --> F
+```
+
+Native operations accept ordinary typed values, so the rest of the application does not
+need .NET objects. Only the physical adapter touches the licensed application. The capture
+boundary makes accepted values reusable without rerunning that application.
+
+## 4. Decisions and the alternatives that lost
+
+| Decision | Selected approach | Alternative and tradeoff | Record |
+|---|---|---|---|
+| Deliverable boundaries | Source now, faults and YAML/MCP later | One combined dossier was too broad | [0033](../../docs/architecture/decisions/0033-separate-signals-faults-and-scenario-evidence.md) |
+| Portable generation | Synthetic default plus optional physical and replay | Replay alone cannot generate a new experiment | [0035](../../docs/architecture/decisions/0035-support-portable-generation-and-explicit-backend-selection.md) |
+| Human invocation | Existing CLI over callable operations | Another script/web service adds entry points without proving physics | [0036](../../docs/architecture/decisions/0036-expose-source-operations-through-local-commands.md) |
+| Specification size | Concise complete contracts by card | A fixed line cap conflicted with the required template | [0037](../../docs/architecture/decisions/0037-size-execution-specifications-by-complete-contracts.md) |
+| SDK integration | Optional local netfx adapter with owned model copies | Vendored/global dependencies break portability/governance | [0038](../../docs/architecture/decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md) |
+| Reproduction | Canonical capture/manifest and counter-addressed synthetic innovations | Solver reruns and opaque RNG snapshots cannot promise the same replay contract | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) |
+
+ADR-0034 records the superseded AVEVA/replay-only direction. ADR-0032 and the archived
+scenario approach remain research input for the future YAML scenario dossier. They do
+not authorize that implementation in 005.
+
+## 5. The design: layers, classes and patterns
+
+The following classes are planned, not present in the current source tree.
+
+```mermaid
+classDiagram
+    class ProcessSource {
+        <<Protocol>>
+        execute(request, state) SourceResult
+    }
+    class GenerateSynthetic
+    class CaptureAveva
+    class ReplayCapture
+    class AvevaSession {
+        <<Protocol>>
+    }
+    class CaptureStore {
+        <<Protocol>>
+    }
+    GenerateSynthetic ..|> ProcessSource
+    CaptureAveva ..|> ProcessSource
+    ReplayCapture ..|> ProcessSource
+    CaptureAveva --> AvevaSession
+    CaptureAveva --> CaptureStore
+    ReplayCapture --> CaptureStore
+```
+
+| Planned abstraction | One responsibility | Why separate |
+|---|---|---|
+| SourceContract/SourcePoint | Declare identity, type, unit, time and policy | Prevent assumptions from leaking between backends |
+| SourceRequest/SourceResult | Describe one bounded operation and its actual outcome | Separate requested history from available history |
+| SourceCapabilities | State supported operations and continuation | A physical snapshot is not native synthetic state |
+| SyntheticState/SignalDraws | Keep recurrence history and provide addressed innovations | Chunk boundaries must not consume a different random stream |
+| AvevaSession | Confirm owned execution, time/status and coherent reads | Keep vendor objects and asynchronous behaviour out of numerical rules |
+| CaptureStore/replay cursor | Preserve accepted data and exact positions | Detect corruption and wrong-history continuation |
+
+| Pattern / principle | Application |
+|---|---|
+| Ports/adapters and dependency inversion | Operations depend on Protocols, bootstrap supplies adapters |
+| Strategy and open/closed | A new backend implements a contract rather than changing every caller |
+| Immutable value objects | Validate source/time/configuration invariants once |
+| Single responsibility | Separate SDK loading, stepping, pure dynamics and file publication |
+| Interface segregation | Small session/store/draw ports instead of one universal simulator object |
+| Liskov substitution | Validate capabilities instead of pretending all backends share state semantics |
+
+## 6. How it behaves at runtime
+
+The planned successful path confirms values before publishing a completed capture.
+
+```mermaid
+sequenceDiagram
+    actor Engineer
+    participant Command as Source command
+    participant Source as Selected operation
+    participant Store as Private store
+    Engineer->>Command: Explicit operation and inputs
+    Command->>Source: Validated request
+    Source->>Source: Confirm values, source and actual coverage
+    Source-->>Command: Samples and separate labels
+    Command->>Store: Verify data then commit manifest last
+    Command-->>Engineer: Actual source, status and history
+```
+
+The important failure is an unknown or nonconverged physical step. The command reports it,
+keeps the owned artifacts and does not switch to synthetic output. A retry first checks
+whether the previous mutation completed. Global session-close is forbidden.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Preparing
+    Preparing --> Collecting: confirmed baseline
+    Collecting --> Verifying: requested solved grid obtained
+    Verifying --> Complete: hashes and counts verified
+    Preparing --> Failed: unavailable or invalid
+    Collecting --> Failed: timeout or invalid step
+    Verifying --> Failed: integrity mismatch
+    Complete --> [*]
+    Failed --> [*]
+```
+
+Failed output is diagnostic material, not an accepted capture. These are planned states;
+actual runtime and tests must confirm them during the respective cards.
+
+## 7. Data and contracts
+
+```mermaid
+erDiagram
+    SOURCE_CONTRACT ||--|{ SOURCE_POINT : declares
+    SOURCE_CONTRACT ||--o{ CAPTURE : describes
+    CAPTURE ||--|{ CLEAN_SAMPLE : contains
+    CAPTURE ||--o{ PROCESS_LABEL : explains
+    CAPTURE ||--o{ REPLAY_CURSOR : identifies
+```
+
+Samples and explanations are distinct projections. A capture binds source metadata, ordered
+values, separate labels and content hashes. A replay cursor binds to one capture/selection;
+it cannot silently resume another file. Physical values retain raw simulation time and units.
+The output grid does not invent periodic expectations for lab/exception points.
+
+The exact schema, profile, limits and time formulas are in the approved [spec](spec.md).
+Future code must enforce them at construction, request validation and capture-read boundaries.
+
+## 8. Code tour
+
+Start with existing code, which explains the conventions before the new modules arrive:
+
+1. [CLI](../../src/tssource/interfaces/cli/app.py): parses existing commands and maps handled
+   failures to exit 1. Source commands are not present yet.
+2. [Bootstrap](../../src/tssource/bootstrap.py): owns adapter construction and environment access.
+3. [Plant operation](../../src/tssource/application/plant.py): shows a small Protocol boundary.
+4. [Plant model](../../src/tssource/domain/plant/model.py): defines policies and nullable intervals.
+5. [Private writer](../../src/tssource/infrastructure/plant_json.py): illustrates staging and cleanup.
+
+An existing construction illustrates why wiring belongs outside the use case:
+
+```python
+return BuildPlant(PlantBuilder(), PlantJsonWriter())
+```
+
+The planned source reading order is contracts → pure reference dynamics → application
+ports/use cases → adapters → bootstrap → CLI. Add links/snippets to the actual new files
+as each card is implemented; the planned file map is in [plan.md](plan.md).
+
+## 9. Security
+
+The [spec's STRIDE table](spec.md#security-and-threat-model) maps threats to the six smoke
+checks. Model/SDK/capture hashes establish identity; strict XML/JSON validation prevents unsafe
+input; row/file/time limits bound work; private truth stays separate from consumer bytes.
+An owned disposable model and explicit physical selection prevent accidental operations on
+originals or unrelated sessions. No licence secret, plant write or arbitrary script endpoint
+is introduced. These are implementation obligations, not completed security verification.
+
+## 10. How we tested it
+
+At this checkpoint only document consistency, whitespace and strict documentation-site builds
+have been checked. No process backend, live connection, synthetic renderer or capture has been
+tested because none has been implemented. G5 is pending.
+
+The approved strategy is six focused smoke groups with representative failure cases. Real
+licensed capability/pilot runs are separate from portable recorded regressions. A skipped
+live test is not a pass. Synthetic checks include the required seeds and 24-hour chunk/state
+comparison; the physical pilot requires two real one-hour runs with frozen tolerances.
+
+## 11. Run it yourself
+
+These commands exist now and are safe ways to inspect this checkpoint:
+
+```bash
+poetry run sdd status 005
+poetry run sdd item status 005
+poetry run tssource --help
+poetry run sdd check
+```
+
+Observe G4 passed, G5 pending and all cards awaiting their own approvals. Confirm that CLI
+help does not yet offer `source`. Compare that with the proposed command walkthrough in
+[ux-approach.md](ux-approach.md). Do not run those future source examples until their cards
+are built. Later exercises will use the actual implemented commands and accepted captures.
+
+## 12. Pitfalls and what we would do differently
+
+- Counting all simulator variables as sensors overstates instrumentation. Review actual roles.
+- The first XML snapshot count included a table-definition child; corrected inspection found
+  two actual Process snapshots, not a ready dynamic baseline.
+- A successful dispatch boolean does not establish a solved step or stopped operation.
+- Exact capture replay and tolerance-based solver reruns are different promises.
+- The original 50-line cap conflicted with the required template. Complete card-oriented
+  contracts resolved that conflict; cosmetic annexes would not.
+- More documents are not physical proof. The next substantive evidence must come from the
+  implemented capability probe after the first contract card is delivered.
+
+## 13. Questions for the mentee
+
+1. Why can synthetic success not close the physical feasibility goal?
+2. What is the difference between requesting six hours and having six hours of capture history?
+3. Why do lab/exception policies retain a null expected interval on a one-second evaluation grid?
+4. What should happen after an SDK timeout whose mutation outcome is unknown?
+5. Why must adding an unrelated point leave existing synthetic draw keys unchanged?
+6. Why is the completion manifest published last, and what does that not guarantee?
+7. Which evidence distinguishes recorded regression from a newly executed physical run?
+8. What would break if .NET/vendor objects became part of the source-domain contracts?
+
+## 14. Glossary
+
+| Term | Meaning |
+|---|---|
+| Backend | Selected implementation supplying clean process values |
+| Capture | Preserved accepted values with provenance and verified history |
+| Coherent batch | Values observed at the same confirmed solved simulation instant |
+| Counter-addressed draw | Innovation identified by stable seed/key/index instead of shared consumption order |
+| Dynamic baseline | Verified initial solver state used for physical stepping and repeatability |
+| End-of-history | Requested history extends past the capture's actual available interval |
+| Owned model copy | Disposable explicitly identified model under this experiment's control |
+| Process label | Private explanation of a legitimate operating input/change |
+| Replay | Exact reading of accepted stored values without rerunning a simulator |
+| Smoke test | Small focused check of a useful path and representative failures |

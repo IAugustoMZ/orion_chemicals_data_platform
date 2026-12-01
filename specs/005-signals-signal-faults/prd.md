@@ -1,142 +1,208 @@
-# PRD · 005 · Signals and signal faults
+# PRD · 005 · Portable process time series with optional AVEVA
 
 > **Phase 1 · Discover**, closed by **G1 · PRD validated** (both of us approve).
-> Dossier `specs/005-signals-signal-faults/` · branch `spec/005-signals-signal-faults` · kind **feature** · created 2026-12-01.
-> How to fill this file: [lifecycle, phase 1](../../harness/lifecycle.md#phase-1-discover).
+> Dossier `specs/005-signals-signal-faults/` · branch `spec/005-signals-signal-faults`.
+> Revised 2026-12-01 for portable generation alongside the optional AVEVA backend.
+> [Lifecycle, phase 1](../../harness/lifecycle.md#phase-1-discover).
 
 ## Requirements digest
 
-The technical requirements this work serves, read from `docs/requirements/` (gate G0 checks that
-every RT cited here exists):
+The full RT01-RT42 catalogue was considered. This dossier supplies a fictional source
+contract and measured simulation fixtures; it does not complete platform capacity or
+completeness verification.
 
-| RT | Phase | What must hold | How we verify it |
-|---|---|---|---|
-| RT17 | P | Completeness shall only be computed when the expected frequency or quantity is defined. | Do not apply the same denominator to a periodic tag and to a report-by-exception tag. |
-| RT28 | P | Sizing shall declare tags, frequencies, average size, history, concurrency and growth, separating measurement from projection. | A capacity spreadsheet with traceable inputs and a matching test. |
+| RT | What must hold | Contribution and verification |
+|---|---|---|
+| RT02 | A source declares owner, interface, fields, identity, time reference, limits, frequency and available history | Compare the simulator/capture contract with actual variable, time, unit and status examples before accepting a capture |
+| RT17 | Completeness uses an expected denominator only when defined | Preserve periodic, exception and lab policies; distinguish output-grid samples from source arrivals |
+| RT28 | Sizing declares inputs and separates measurements from projections | Record mapped counts, simulated duration, coverage, grid, file sizes and measured run time; no five-site capacity extrapolation |
 
-This dossier supplies synthetic fixtures for RT17 and RT28, rather than completing either
-platform requirement. Signals retain the plant's periodic, report-by-exception and lab policies;
-evaluating a value on a time grid does not declare an expected arrival count. The default plant,
-rendered period, grid and fault-rate configuration provide traceable inputs to later sizing.
-
-The full RT01-RT42 catalogue was considered. Related work deliberately left out includes quality
-rules and dispositions (RT14), completeness calculation (RT17), published dataset reconstruction
-(RT20-RT25), the capacity spreadsheet and full sizing assumptions (RT28), sustained throughput and
-publication delay (RT29), industrial-scale proof (RT30), ML datasets (RT33), configuration-change
-audit (RT38), and load monitoring (RT39-RT40). Acquisition and the source contracts own delivery
-frequency and source metadata. Existing time-core contracts (RT07, RT12) remain intact. RT01 and
-RT36 remain constraints: all inputs are fictional, with no plant connection or credentials.
+RT01 remains a boundary constraint: platform acquisition reads completed fictional captures;
+experiment-authoring changes affect only a disposable offline simulation. No plant, PLC, DCS
+or historian endpoint is introduced. RT36 prohibits credentials in code and documents.
+Existing time-core contracts (RT07/RT12), source identity (RT09), and catalogue policies remain
+intact. Acquisition/recovery (RT03-RT06), quality rules (RT14), preservation/reprocessing
+(RT20-RT25), throughput/scale (RT29-RT30), ML (RT33), audit (RT38) and operations (RT39-RT41)
+remain later work. Experimental provenance is not a completed platform audit system.
 
 ## Problem
 
-The reliability engineer needs to distinguish a real process change from an instrument that
-misreports it. Independent random values cannot show whether a quality rule mistakes a trip or
-a setpoint response for a sensor defect. Unlabelled anomalies cannot establish what the rule
-missed or falsely flagged. There is no real plant available for these experiments.
+We need simultaneous signal changes governed by a coherent process model. A handcrafted
+renderer requires invented relationships and dynamics. The user has AVEVA Process Simulation
+on this Windows machine and wants it to supply physical trajectories for our experiments.
 
-The merged plant and catalogue describe equipment, related points, ranges and sampling policies.
-The benchmark produces random-walk load, but the plant has no renderer for related process
-signals or labelled sensor faults. This leaves later acquisition and quality experiments without
-repeatable values or known explanations for their changes. No business time or monetary saving
-has been measured for this slice.
+[Research and local inspection](aveva-research.md) found APS build `10.0.1.1532`, dynamic
+examples, and the matching SDK ZIP with `simcentralconnect` `10.0.1`, Python.NET and documented
+dynamic/variable/snapshot APIs. The binding is absent from the current Poetry environment.
+Licence usability, connection, coherent sampling and repeatability remain untested. Published
+APS/MCP research establishes an integration precedent, not a proven generator on this machine.
+
+The revised need is a bounded Python-controlled AVEVA capture followed by exact replay without
+the licensed desktop. Sensor faults remain separate. MCP follows a working generator; an AI
+conversation must not be necessary to generate each batch or sample.
+
+Only this machine has AVEVA. Other developer machines and CI must also be able to generate
+fresh, useful process-like data without its licence, SDK or captures. Add a bounded portable
+synthetic backend as well as replay. These sources serve different purposes and must declare
+their provenance; a synthetic run cannot count as an AVEVA validation or a calibrated process.
 
 ## Goals and success metrics
 
-The baseline is current main, with dossier 004 released and the time-core corrections merged.
-Targets below inherit original roadmap cards 09 and 10 unless marked as proposals.
+Baseline: merged time/plant/catalogue code and the inspected APS installation; no accepted APS
+capture exists here. Targets below are proposals. G4 freezes model-specific tolerances and
+resource ceilings before implementation and acceptance measurements.
 
-| Goal | Metric | Baseline today | Target | How we measure |
+| Goal | Metric | Baseline | Target | How measured |
 |---|---|---|---|---|
-| Supply process-like values | Range, response and related-signal checks | Plant metadata and independent benchmark load only | Clean values stay in each instrument's declared range. A noise-free setpoint response is within 5% of the commanded change after five declared time constants. The default loop PV/controller-output correlation is between 0.3 and 0.9 over a declared one-day fixture; related changes have positive correlation below 1. | Render fixed-seed fixtures, check ranges, compare the response with its declared operating points and time constant, and calculate both value and change correlations. |
-| Reproduce results across chunks | Ordered values, process labels and fault schedules | No plant-derived renderer or fault scheduler | Identical seed, plant, configuration, grid and period produce identical results in one-hour and six-hour chunks. Adding an unrelated point leaves existing points unchanged. Different seeds change a declared noisy fixture. | Compare ordered values and labels across chunk sizes, reruns, and a fixture with an extra unrelated point. |
-| Separate process events from sensor defects | Behaviour and fault coverage, labels and exact effects | No process-event or sensor-fault truth | Cover all in-scope behaviour families and all nine sensor-fault kinds. Every process event and fault has a private label with type, point, UTC interval and parameters. The default 30-day schedule includes each fault kind at least once. | Inspect small deterministic fixtures and the default-plant schedule without materialising 30 days of values. Check spike locations, saturation equality, drift within 1% of its declared accumulated offset, and reset to the clean signal. |
-| Preserve sampling and sizing context | Policy metadata and declared fixture inputs | Dossier 004 declares scan classes and nullable intervals | Preserve every point's policy and nullable expected interval. Record plant counts, seed, period, grid, configuration version and declared fault rates with the validation evidence. Evaluating an exception or lab point creates no periodic completeness denominator. | Reconcile a generated fixture with the plant inventory and compare periodic, exception and lab examples. Separate observed fixture counts from future storage and throughput projections. |
+| Prove installed automation | Capability and failure report | SDK available; no project connection test | Connect, inspect variables/status/time, restore a disposable initial condition and advance Dynamics with confirmed solved states; unsupported capabilities produce a visible blocker | Licensed Windows proof recording product/SDK/runtime versions and requested versus observed operations |
+| Capture coupled signals | Sensor and temporal coverage | No accepted trajectory | One existing fictional dynamic flowsheet; about ten initially mapped signals across related equipment, chosen from a reviewed sensor inventory; proposed one simulated hour at one-second output spacing | Reconcile variable/role/equipment/unit/time; require unique sample keys and requested-grid coverage or an explicit incomplete outcome |
+| Generate and reproduce data without AVEVA | Portable generation, replay equality and backend-specific repeatability | No implemented portable process generator or accepted capture | On a clean supported Poetry/Compose environment without AVEVA, generate a 24-hour ten-signal synthetic fixture with identical values/labels/final state under one-hour/six-hour partitions and restored state; replay a capture exactly; compare two fresh AVEVA runs with declared tolerances | Test the portable path with no proprietary dependencies or files; compare seeded synthetic runs, replay positions and fresh solver runs separately |
+| Preserve explanations and sizing context | Intervention records, policies and measured inputs | Inventory metadata only | At least two overlapping legitimate process interventions with intended/confirmed times, separate labels and model/state/mapping provenance; retain nullable expected intervals | Reconcile contract, capture and inventory; record actual counts/size/duration and failed/partial outcomes |
+
+Within the one-hour pilot capture, compare available-data replay under one-hour/six-hour
+requests and smaller partitions. A six-hour request stops at the declared capture end; it
+must not tile the hour. Six hours of continuous physical history requires a longer measured
+capture, not a claim inferred from this pilot.
 
 ## Users and scenarios
 
-- **Reliability engineer.** Compares a legitimate process trip, a campaign change and a sensor
-  defect using private labels. Later quality-rule work can measure which cases it confuses.
-- **Acquisition implementer.** Requests seeded values for existing plant points over an explicit
-  UTC grid and receives the same values when processing the period in different chunks. The
-  later acquisition layer decides which values become externally visible events.
-- **Model evaluator.** Examines correlations between related points while retaining independent
-  noise and keeping plant identities, clean references and defect labels out of consumer data.
+- **Process modeller:** selects an existing dynamic example by equipment and sensor coverage,
+  reviews a disposable copy/initial condition, and approves bounded process inputs.
+- **Reliability engineer:** obtains concurrent clean process responses, then compares them with
+  separately injected sensor defects in the later fault dossier.
+- **Acquisition implementer:** reads a mapped, versioned capture through replay without AVEVA.
+- **Agent user:** later invokes the same approved operations through a minimal MCP interface.
+- **Developer without AVEVA:** generates new seeded synthetic fixtures or replays a permitted
+  capture, with no remote connection to the AVEVA-equipped machine.
 
 ## Scope
 
 ### In scope
 
-- Plant-derived signal profiles in engineering units, using the existing instrument ranges,
-  equipment relationships, shared area drivers and point data types.
-- Stationary mean-reverting behaviour, first-order setpoint responses, campaign shifts and
-  ramps, trips and restarts, slow process degradation, daily and weekly patterns, and digital
-  or mode states. These are legitimate process behaviours, with separate private event labels.
-- Parameterised relationships between points that share a driver, with independent variation
-  so related signals are not copies. State carries across time chunks without changing results.
-- Nine sensor-fault kinds: extra noise, spikes, drift, bias, steps, trends, saturation,
-  oscillation and calibration reset. Oscillation periods range from 30 seconds to 30 minutes.
-- A deterministic schedule with explicit rates, parameter bounds and overlap policy. The
-  proposed default forbids overlapping faults on one point. Any supported override declares
-  precedence and retains labels for both faults; it must not depend on arrival order.
-- Private process and fault labels beneath `truth/`, including point identity, kind, UTC
-  interval and parameters. Fault labels retain the planned `truth/faults.jsonl.gz` destination.
-  Event IDs are attached only when the later lineage work creates acquisition events.
-- Executable validation of the renderer and schedule, with fixture inputs sufficient to repeat
-  each result. The interface approach and exact contracts are reviewed at G3 and G4.
+- Three explicitly identified modes behind a common clean-sample boundary:
+
+  | Mode | Purpose | Requirements | Repeatability |
+  |---|---|---|---|
+  | `synthetic` | Portable default for development, CI and fresh process-like fixtures | Normal open project dependencies only; no AVEVA, capture or remote service | Exact seeded values, private labels and native continuation state in the declared supported environment |
+  | `aveva` | Preferred physical process experiments | Licensed Windows installation, matching SDK and reviewed model | Fresh runs meet declared tolerances; preserve accepted captures |
+  | `replay` | Repeat an existing accepted trajectory | Permitted capture and its manifest; no simulator needed | Exact logical rows from the fixed capture, bounded by its history |
+
+- The portable fallback is one small versioned reference process profile, initially about ten
+  meaningful measurement/control channels. Use shared disturbances, declared gains/delays,
+  first-order response, independent temporal variation and overlapping bounded process inputs.
+  Separate ideal measurements, controller/setpoint/output channels and process labels. Derive
+  channels from the reference process description rather than filling a tag count arbitrarily.
+  This is a transparent statistical/dynamic approximation, not a replacement physics solver.
+- Freeze the fallback's profile, bounds, response constants, shared/independent noise and checks
+  at G4. Prove the noiseless first-order response is within 5% of the commanded change after
+  five time constants, declared delays/gains hold, and noisy clean values stay in its declared
+  synthetic engineering ranges. Do not inherit a universal correlation band or retune seeds.
+- Synthetic seeds 17/29/43 exercise the same declared process timeline with differing noisy
+  values. Stable point/purpose streams preserve existing values when read selection/order
+  changes or an unrelated point is added; these are synthetic guarantees, not solver promises.
+- Select the backend at run creation. Record requested/effective mode, generator/profile
+  version and inputs; for replay preserve the capture's original generation backend and hash.
+  Never silently change backend or combine modes mid-run. Missing/unusable AVEVA produces a
+  clear unavailable/failed outcome and a suggestion to start an explicit synthetic/replay run.
+- Feasibility first: verify the installed licence/session, SDK/runtime, Dynamics execution,
+  time/status semantics, coherent batched reads, snapshot behaviour and bounded failure handling.
+- Python script/application operations using the vendor SDK against an owned fictional model
+  copy. Never run shipped examples unchanged: some mutate/import models and close all sessions.
+- Select by process/instrument coverage, not example name. Shortlist installed C1 detailed
+  engineering and G2 deethanizer examples; inventory the model before choosing. The user accepts
+  one flowsheet and about ten initially mapped signals if its sensors credibly represent it.
+- Inventory physical state variables separately from ideal measurement channels, controller
+  PV/SP/output, actuators and analyzers. Record counts by equipment and role. Exposing a stream
+  property as an ideal measurement is a declared modelling choice, not proof of a transmitter.
+- Baseline and at least two overlapping bounded interventions supported by the model, such as
+  feed and controller-setpoint changes. Record requested and confirmed application times and
+  separate private process labels. Do not derive these from future sensor-fault truth.
+- Capture raw simulation elapsed time/unit, explicit UTC experiment origin, mapped ID,
+  value/unit/type and step validity. Distinguish integration step from output spacing;
+  accept only solved, time-consistent batches. This is a private generator artifact, not
+  consumer event publication or historian compression.
+- Exact replay through a simulator-independent callable boundary. Numerical solver reruns
+  have a separate repeatability protocol. CI uses authorised replay fixtures without AVEVA;
+  fake adapters alone cannot prove the installed backend works.
+- Preserve existing plant/catalogue bytes and policies. Use reviewed identity/unit mappings
+  for a justified subset or an explicit simulation namespace; never guess asset associations.
+  Future faults consume this clean-source boundary.
 
 ### Out of scope
 
-- Physics simulation, calibration against an operating plant, or claims of industrial realism.
-- Acquisition pacing, real-time/backfill orchestration, exception filtering, historian
-  compression, laboratory sample/result timing, clock faults, outages, replay or late delivery.
-- Consumer event-file publication, event IDs and lineage, configuration-change audit, and the
-  broader answer-key leak guard. Private labels must still remain separate from consumer files.
-- Quality-rule implementation, completeness scoring, model training or evaluation scores.
-- Throughput targets, a capacity spreadsheet, storage estimates or profiles beyond the default
-  five-site plant. Full-scale 30-day value generation belongs to later acquisition and trials.
+- MCP implementation in the first delivery: the user selected Python first. Future scenario
+  work can expose bounded operations after the generator works.
+- Autonomous flowsheet synthesis, arbitrary script/evaluation tools, unrestricted model edits,
+  live historian integration, plant control and remote simulation hosting.
+- Reimplementing AVEVA physics or restoring every former equipment-specific renderer feature.
+  The fallback supplies one bounded reference profile, not the whole previously proposed
+  renderer. Synthetic range bounds do not apply to AVEVA output; legitimate physical excursions
+  must not be clipped to satisfy a fallback assumption. No backend-equivalence claim is made.
+- New external simulators, remote AVEVA sharing, automatic backend failover, and replicas of
+  the complete five-site plant. Consider another open physics engine only in separately
+  researched and approved work if the bounded fallback is insufficient.
+- Claiming the five-site/approximately 2,050-point plant is physically simulated by one example,
+  duplicating trajectories across tag IDs, unmeasured speed claims or real-plant calibration.
+- Sensor noise/defects, calibration reset and schedules remain in proposed 006. YAML scenario
+  language, importance-ranked evidence and optional MCP remain in proposed 007 with independent
+  approvals. The split remains; the clean-source implementation changes.
+- Acquisition event files/IDs, arrival scheduling, durable acquisition checkpoints, broad leak
+  guards, quality scoring, capacity spreadsheets and platform deployment changes.
 
 ## Constraints and assumptions
 
-- Inherit the approved roadmap split: original cards 09 and 10 at commit `42547d0`, following
-  the released [plant and tag catalogue](../004-plant-tag-catalogue/release.md). The default
-  plant has five sites and approximately 2,050 instrumented points. Counts are measured from
-  the actual fixture rather than treated as an industrial inventory.
-- Use Poetry, Python and the existing Docker Compose runtime. Keep domain and application
-  independent of numerical and file libraries; numerical adapters and their contracts are
-  decided at G4. Historical card suggestions are context, not approved implementation design.
-- Inputs use explicit UTC-aware times and declared grids. No signal or fault calculation reads
-  the wall clock. Random streams must be stable for each point and purpose; the inherited
-  seed-stream approach remains subject to the implementation specification.
-- Proposed interpretation: clean process values respect engineering ranges. Sensor defects may
-  exceed them, preserving evidence of outliers instead of silently clipping every fault.
-- Proposed interpretation: transient and fault intervals use start-inclusive, end-exclusive
-  bounds; persistent bias or step effects continue to the declared end or a reset. A reset
-  restores the clean signal. Detailed composition rules are resolved before G4.
-- Proposed interpretation: the historical 5% response threshold applies to the deterministic
-  response, with noise assessed separately. The stationary mean tolerance and exact correlation
-  fixture need agreement before their backlog criteria are approved at G2.
-- A lab point may expose a value for evaluation, but that does not schedule laboratory results.
-  The catalogue currently makes setpoint-fraction points periodic. Preserve that policy unless
-  a separately reviewed catalogue change is authorised; do not silently reclassify them.
-- Build one approved card per feature branch after G4. Keep the execution specification within
-  50 lines; split the dossier if its scope cannot be specified clearly within that limit.
+- Python remains Poetry-managed with clean architecture. Keep proprietary SDK packages/assets
+  outside Git; G4 defines an authorised reproducible dependency arrangement. Do not install a
+  community MCP server or change interpreter simply to follow its setup instructions.
+- AVEVA integration dependencies are optional and isolated. Importing the package, running
+  portable commands and collecting the normal test suite must not import or probe the vendor
+  runtime. CI tests both fresh synthetic generation and replay from permitted fixtures;
+  neither mocks nor a fallback pass substitutes for the separately reported live AVEVA proof.
+- One request selects one backend. Validate supported capabilities, point identities, units,
+  time grid and intervention vocabulary before execution. An unsupported operation fails
+  explicitly; a common interface must not promise native solver state or identical physics.
+- APS is an external licensed Windows desktop application, not a Linux Compose service. The
+  proposed host-side authoring script drives that external tool; platform consumers remain
+  in Compose and read completed captures. Review this boundary at G3/G4. A persistent host
+  platform service needs policy review before implementation; no silent runtime exception.
+- Never read/modify licence files, keys or secrets. Establish usable entitlement through normal
+  authorised application/API use. Do not assume headless use, unattended licensing, arbitrary
+  concurrency, or redistribution rights for vendor examples and generated outputs.
+- Use a disposable fictional model with allowlisted inputs and bounded execution. Preserve
+  originals and unrelated open sessions. Initially own one execution at a time; timeout does
+  not authorise blind retry of a mutation whose completion is unknown.
+- Simulated elapsed time, solver step, output spacing and wall time differ. Do not timestamp
+  samples from polling time, silently interpolate unsupported grids, or count stalled reads
+  as new samples. Dispatch acknowledgement does not establish completion.
+- AVEVA fresh-run repeatability depends on model/libraries, initial condition, solver settings, API
+  build and actual intervention times. A Python seed does not control these. Exact equality
+  applies to replay of one completed capture and seeded synthetic runs in their declared
+  environment; AVEVA reruns use independently specified tolerances.
+- Verify snapshot state coverage; do not promise native Python serialization of solver state.
+  Model changes may affect all variables. Read selection must not mutate the model or replay.
+- Preserve nullable expected intervals for exception/lab points; evaluating an analyzer at a
+  grid does not create a lab-result schedule or a completeness denominator.
+- Report failed/partial runs explicitly; never replace unsupported/nonconverged samples with
+  fabricated values. Software-test stubs must be identified as stubs.
+- Build one approved card per branch after G4. Keep the execution specification concise and
+  complete, organized by backlog card; include only the contracts, decisions and focused
+  validation needed to implement safely. Split on a distinct deliverable or dependency,
+  rather than an arbitrary document line count.
 
 ## Risks and open questions
 
-Likelihoods are qualitative planning judgments, not measured production frequencies.
-
 | Risk or question | Impact | Mitigation or owner |
 |---|---|---|
-| Process behaviour looks physically plausible without being validated (medium likelihood) | Consumers may infer real equipment behaviour | Mentor confirms the synthetic-only claim and the minimum behaviour coverage. No plant accuracy claim is made. |
-| Chunk boundaries or new points shift random draws (high implementation risk) | Repeated experiments change without a scenario change | Mentee checks stable per-point streams, boundary events and one-hour/six-hour equality before build completion. |
-| Clean ranges conflict with out-of-range fault evidence (medium likelihood) | Clipping hides defects or changes the expected spike effect | Mentor chooses whether the proposed clean-only range constraint is appropriate at G1. |
-| Noisy response and correlation targets lack a fully declared fixture (high until refined) | Tests become flaky or can pass a cherry-picked example | Mentor agrees the intended meaning at G1; mentee proposes a fixed measurement protocol and tolerances for G2. |
-| Historical setpoint wording differs from the released periodic catalogue (confirmed) | Silent policy changes break sampling and sizing expectations | Mentor reviews preserving current policies now and assigning any reclassification to a separate change. |
-| Fault scheduling coverage is confused with emitting 30 days of values (medium likelihood) | Discovery accidentally commits to acquisition and capacity work | Mentee proves coverage from the schedule; later acquisition supplies emitted-event evidence. |
-| Fault overlaps, reset semantics or labels leak the answer (medium likelihood) | Defect effects become ambiguous or evaluation becomes invalid | Mentor reviews no-overlap defaults and the private-label boundary; precise precedence and publication contracts are settled by G4. |
+| SDK is present but entitlement/runtime is unproven | No working automated source | Mentee proves connection and dynamic capture first; mentor resolves entitlement through normal product use |
+| Many variables but poor instrument coverage | Tag counts misrepresent realism | Mentor reviews the instrument inventory; mentee measures coverage before model selection |
+| Adaptive stepping, asynchronous work or rollback is misread | Duplicated/misaligned samples appear complete | Mentee verifies actual time, solved state and coherent batches; G4 fixes rejection/timeout rules |
+| Snapshot omits relevant dynamic state | Reruns differ for unrecorded reasons | Mentee measures two runs and records state limits; mentor reviews tolerances before acceptance |
+| One-hour/one-second pilot is unsupported or costly | Unbounded work or false performance claims | Mentee measures supported cadence/speed; review target changes before altering criteria |
+| Host automation becomes an unmanaged platform service | Runtime policy conflict | Mentor reviews the external-authoring boundary at G3/G4 |
+| Example/model/output rights restrict distribution | Fixtures cannot be stored in CI | Mentor confirms rights; keep proprietary assets external and use permitted replay fixtures |
+| Former artifacts are mistaken for current scope | Obsolete numerical contracts get implemented | Renew G1, then revise backlog and approach in order; preserve the research/migration history |
+| Fallback output is mistaken for physical simulation or silently replaces a failed AVEVA run | Experiments draw invalid conclusions | Mentee tests explicit backend selection and provenance; mentor reviews distinct acceptance reports |
+| Optional vendor imports leak into the common package | Other machines cannot generate or test | Mentee verifies synthetic/replay paths in an environment with no vendor package, assets or installation |
+| Supporting two generators expands the dossier again | Review and implementation lose focus | Mentor limits synthetic scope to the ten-channel reference profile; split execution work before G4 if the retained 50-line cap cannot express it clearly |
 
 ## Review notes (optional)
-
-_Nothing needed to approve. The approval itself records who approved which exact text and when.
-Add a line here (or use `--note` when approving) only for a decision worth remembering, such as
-a risk we accept or a change we asked for._
