@@ -7,7 +7,7 @@
 
 - [x] T01 · Add source-request smoke and representative invalid mapping/time/capability checks with AC markers. *(SPEC-005-B01; plan step 1; card 01)*
 - [x] T02 · Implement native contracts, policy/time mapping, explicit source selection and small ports; wire only reusable factories. *(SPEC-005-B01; plan step 1; card 01)*
-- [ ] T03 · Update source architecture/README/teaching explanations, run deterministic/item verification and deliver card 01 PR. *(SPEC-005-B01; plan step 1)*
+- [x] T03 · Update source architecture/README/teaching explanations, run deterministic/item verification and deliver card 01 PR. *(SPEC-005-B01; plan step 1)*
 - [ ] T04 · Add recorded-boundary capability smoke and unavailable/timeout checks; prepare the separately selected real smoke. *(SPEC-005-B02; plan step 2; card 02)*
 - [ ] T05 · Implement optional runtime/session isolation and owned-copy preparation; pursue actual step/restore and sensor inventory with documented remedies. *(SPEC-005-B02; plan step 2; card 02)*
 - [ ] T06 · Retain permitted actual traces/live evidence, update setup/deployment/teaching docs, verify and deliver card 02 PR only with honest physical results. *(SPEC-005-B02; plan step 2)*
