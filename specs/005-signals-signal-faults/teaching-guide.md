@@ -1,9 +1,9 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Design checkpoint after G4. This branch contains approved documents, not the six built
-> cards. Source commands, classes and physical proof described as planned below are not yet
-> implemented. Each card must update this guide against its actual code and evidence before
-> its PR; the complete implemented guide is reviewed at G6.
+> Card 01 implementation checkpoint after G4. Native source contracts, ports and explicit
+> selection now exist. Concrete generators, source commands and physical proof remain planned.
+> Each later card updates this guide against its actual code and evidence before its PR;
+> the complete implemented guide is reviewed at G6.
 
 ## 1. The problem in plain words
 
@@ -32,7 +32,8 @@ these fixtures completes platform completeness scoring or the full capacity spre
 ## 3. Architecture before and after
 
 Current implementation builds plant/catalogue metadata and offers benchmark load; there is
-no process-source renderer or source command yet.
+no process-source renderer or source command yet. Card 01 adds the native domain and
+application selection boundary described in the [module map](../../docs/architecture/README.md#34-process-source-contracts).
 
 ```mermaid
 flowchart LR
@@ -191,9 +192,48 @@ An existing construction illustrates why wiring belongs outside the use case:
 return BuildPlant(PlantBuilder(), PlantJsonWriter())
 ```
 
-The planned source reading order is contracts → pure reference dynamics → application
-ports/use cases → adapters → bootstrap → CLI. Add links/snippets to the actual new files
-as each card is implemented; the planned file map is in [plan.md](plan.md).
+For implemented card 01, continue in this order:
+
+1. [Time](../../src/tssource/domain/process_source/time.py): `TimeWindow` enforces nonempty
+   half-open UTC periods; `TimeBasis` declares zero on the source clock. `map_elapsed` uses
+   decimal scaling and nearest-microsecond rounding, retaining the original numeric evidence.
+2. [Points](../../src/tssource/domain/process_source/point.py) and
+   [mapping](../../src/tssource/domain/process_source/mapping.py): a point carries role,
+   equipment, engineering metadata and the existing plant scan class. Binding requires an
+   explicit known instrument and exact unit/type compatibility. Range metadata does not clip
+   physical excursions. Lab and exception intervals remain null.
+3. [Inputs](../../src/tssource/domain/process_source/inputs.py) and
+   [requests](../../src/tssource/domain/process_source/request.py): three immutable input types
+   prevent a synthetic seed from pretending to initialize a physical solver. Native parameters
+   can contain immutable nested tuples, but cannot carry mutable containers or vendor objects.
+   The origin and experiment end remain stable when the execution window changes.
+4. [Contract](../../src/tssource/domain/process_source/contract.py) and
+   [capabilities](../../src/tssource/domain/process_source/capabilities.py): declare what a
+   source actually supports. Validation checks the logical experiment's cost before execution,
+   so slicing a large request cannot evade its sample limit.
+5. [Observations](../../src/tssource/domain/process_source/observation.py),
+   [provenance](../../src/tssource/domain/process_source/provenance.py) and
+   [results](../../src/tssource/domain/process_source/result.py): values and private process
+   explanations have different types. Replay retains original generation identity. Results
+   declare actual coverage and a lazy iterable rather than loading a whole archive; later
+   producers and storage must validate rows and reconcile counts. A continuation has an
+   explicit backend/kind, configuration digest and native state, never a solver object.
+6. [Ports](../../src/tssource/application/process_source.py) and
+   [selection](../../src/tssource/application/source_selection.py): `ProcessSource` executes,
+   while `CaptureStore` preserves and reads accepted content. Protocols keep responsibilities
+   narrow and dependencies inward. Selection receives factories rather than constructing
+   concrete adapters; later bootstrap wiring supplies them.
+
+The ordering in selection is deliberate:
+
+```python
+validate_request(request, contract, capabilities)
+factory = self._factories.get(request.backend)
+```
+
+Invalid work therefore cannot trigger SDK startup through a factory. The adapter call is
+outside a fallback handler: if it fails, its original error reaches the caller. The existing
+architecture contracts already cover these subpackages, so no import-linter rule changed.
 
 ## 9. Security
 
@@ -214,6 +254,16 @@ passed. The [validation log](validation.md) records those limits. No process bac
 connection, synthetic renderer or capture has been tested because none has been implemented.
 G5 is pending; do not present these baseline checks as feature acceptance.
 
+Card 01 adds 19 passing focused checks in
+[test_source_contract.py](../../tests/tssource/test_source_contract.py), marked against AC1-AC7.
+They exercise default/explicit selection, validation before factory construction, raw time
+conversion, periodic/exception/lab policy, honest provenance, explicit plant binding, separate
+private labels and native result/continuation metadata. Representative failures cover invalid
+time/grid/seed/finite parameters, unknown points, incompatible bindings, unsupported work,
+sample limits and propagation without fallback. These are contract proofs, not simulator proof.
+`sdd item verify 005 01` passed all ten checks in an isolated Linux Poetry environment;
+total suite coverage is 94%. The dossier's G5 remains pending until its full build is ready.
+
 The approved strategy is six focused smoke groups with representative failure cases. Real
 licensed capability/pilot runs are separate from portable recorded regressions. A skipped
 live test is not a pass. Synthetic checks include the required seeds and 24-hour chunk/state
@@ -227,10 +277,11 @@ These commands exist now and are safe ways to inspect this checkpoint:
 poetry run sdd status 005
 poetry run sdd item status 005
 poetry run tssource --help
+poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
 poetry run sdd check
 ```
 
-Observe G4 passed, G5 pending and all cards awaiting their own approvals. Confirm that CLI
+Observe G4 passed and G5 pending; inspect the card status for its current review state. Confirm that CLI
 help does not yet offer `source`. Compare that with the proposed command walkthrough in
 [ux-approach.md](ux-approach.md). Do not run those future source examples until their cards
 are built. Later exercises will use the actual implemented commands and accepted captures.

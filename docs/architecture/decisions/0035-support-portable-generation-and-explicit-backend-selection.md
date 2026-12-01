@@ -82,6 +82,12 @@ default. Preserve backend provenance and never substitute a failed run's backend
 
 ## Diagram
 
+Card 01 implements this decision with immutable native contracts in `domain/process_source`,
+small application Protocol ports and `SelectProcessSource`. Validation precedes lazy factory
+construction, and adapter failures propagate without another backend being attempted. The
+existing inward import rules cover these modules. Concrete factories and CLI wiring arrive
+with their respective cards; their absence does not imply a working generator.
+
 ```mermaid
 flowchart LR
     S["Explicit source selection"] --> P["Portable seeded generation"]

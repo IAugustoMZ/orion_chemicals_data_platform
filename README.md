@@ -50,8 +50,9 @@ This repository builds that platform **the way we want AI-assisted software to b
 ## Start here
 
 Dossier [005](specs/005-signals-signal-faults/spec.md) has an approved design for portable
-process generation, optional AVEVA capture and exact replay. Its implementation cards and
-live simulator proof are still pending; the planned source commands are not available yet.
+process generation, optional AVEVA capture and exact replay. Card 01 adds native source
+contracts and explicit selection with focused smoke tests. Generators, source commands and
+live simulator proof remain pending.
 
 | If you are… | Start with | Then |
 |---|---|---|

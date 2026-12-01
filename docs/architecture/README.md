@@ -60,9 +60,9 @@ flowchart LR
 
 - **Guides** are what agents read before acting; **sensors** check what they produced; **we**
   decide. The full mechanism is in [harness/how-it-works.md](../../harness/how-it-works.md).
-- The `sdd` CLI is the only component with code. It reads and writes plain files (YAML and
-  Markdown) and calls git; it has no server and no database.
-- The documentation site is the only container today.
+- The `sdd` CLI reads and writes plain files (YAML and Markdown) and calls git; it has no
+  server or database. The `tssource` package supplies source foundations and generation tools.
+- Compose runs the documentation site and the optional `tssource` service.
 
 ## 2. Module map of `tools/`
 
@@ -242,12 +242,62 @@ second replacement fails, the CLI reports a publication error and the
 operator reruns with the intended seed before handing off the pair.
 [ADR-0031](decisions/0031-separate-the-consumer-catalogue-from-plant-truth.md)
 
-## 3.4 Reference platform practices
+## 3.4 Process-source contracts
+
+Card 01 implements `domain/process_source/` using only the standard library. Existing
+import-linter contracts cover these modules without configuration changes.
+
+| Modules | Responsibility |
+|---|---|
+| `model`, `errors`, `validation` | Backend/operation/status enums and strict native checks |
+| `time`, `point`, `mapping` | Elapsed-to-UTC mapping, channels and explicit plant binding |
+| `inputs`, `request`, `capabilities`, `contract` | Immutable inputs, supported work and source declarations |
+| `observation`, `provenance`, `result` | Clean values, private labels, backend identity and native continuation |
+| `application/process_source.py` | Small `ProcessSource` and `CaptureStore` Protocol ports |
+| `application/source_selection.py` | Validate first, construct one supplied factory, preserve adapter failures |
+
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Selection as "SelectProcessSource"
+    participant Rules as "validate_request"
+    participant Factory as "Bootstrap-supplied factory"
+    participant Source as "ProcessSource"
+    Caller->>Selection: Request, contract and capabilities
+    Selection->>Rules: Check identity, time, limits and support
+    Rules-->>Selection: Valid or SourceError
+    Selection->>Factory: Construct selected backend after validation
+    Factory-->>Selection: One source
+    Selection->>Source: Execute with explicit continuation
+    Source-->>Caller: Native result or original error
+```
+
+Factory construction occurs only after validation succeeds. Selection never catches a source
+failure to try another backend. No concrete source or bootstrap registry is wired yet; later
+cards supply those adapters. Samples retain original scan policies even on a dense grid.
+
+```mermaid
+erDiagram
+    SOURCE_CONTRACT ||--|{ SOURCE_POINT : declares
+    SOURCE_REQUEST ||--|| SOURCE_INPUTS : selects_backend_specific
+    SOURCE_RESULT ||--|| SOURCE_PROVENANCE : identifies
+    SOURCE_RESULT ||--o{ CLEAN_SAMPLE : streams
+    SOURCE_RESULT ||--o{ PROCESS_LABEL : keeps_private
+    SOURCE_RESULT ||--o| SOURCE_CONTINUATION : resumes_with
+    SOURCE_POINT ||--o{ CLEAN_SAMPLE : describes
+```
+
+Samples carry typed values and source instants; process labels stay in a separate private
+collection. Replay provenance retains the generation backend. Results declare actual coverage
+separately from requested windows; future capture adapters must reconcile consumed rows.
+See the [component contract](../../src/tssource/README.md#process-source-contracts).
+
+## 3.5 Reference platform practices
 
 The approved [005 process-source design](../../specs/005-signals-signal-faults/spec.md) adds
-a planned source domain, small application ports, optional vendor-session adapter and private
-capture/replay boundary. These modules are not implemented at this checkpoint. The source
-contract card comes first, followed by a real AVEVA capability proof; portable generation
+a source domain and small application ports. The optional vendor-session adapter and private
+capture/replay boundary remain planned. A real AVEVA capability proof follows this contract
+card; portable generation
 and replay do not count as physical success. See the design's before/after diagrams and
 [teaching guide](../../specs/005-signals-signal-faults/teaching-guide.md).
 

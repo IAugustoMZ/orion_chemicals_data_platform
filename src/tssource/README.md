@@ -123,3 +123,44 @@ plant with the same explicit seed for repeatability. Both sets of rows use the
 sites. The consumer fields include source metadata and the original point's sampling policy.
 The reference contains plant IDs, canonical names and units, naming variations, rename history,
 and the hold-out site. See the [version 1 naming convention](../../docs/architecture/tag-naming-convention.md).
+
+## Process-source contracts
+
+Card 01 of dossier 005 provides an in-process contract, interface version 1. It does not yet
+provide source commands or concrete generators. `resolve_backend(None)` selects `synthetic`;
+`aveva` and `replay` require explicit selection. `SelectProcessSource` validates against a
+declared contract/capabilities before constructing the selected lazy factory. Adapter failures
+propagate; there is no automatic fallback.
+
+`domain/process_source` contains immutable requests, points, UTC/time metadata, native values,
+private labels, provenance and explicit native/session/cursor continuation. Application ports
+are `ProcessSource.execute` and `CaptureStore.commit/read`. Later cards wire their adapters
+in bootstrap; this card performs no SDK imports or file access.
+
+Requests use half-open UTC windows, a positive integer microsecond grid anchored to the logical
+origin, unique source-scoped point IDs and backend-specific inputs. Reference-v1 supports a
+one-second grid. Limits are at most 32 points, seven days, two million evaluated samples,
+one operation and 3600 instants per batch. A source may tighten these limits. Logical
+experiment size, rather than only the current slice, is checked before execution.
+
+Source declarations expose owner, interface/version, fields, identity, time basis, bounds,
+sampling policy and generated/recorded history. Raw seconds, milliseconds, microseconds or
+minutes map to UTC at microsecond resolution while retaining their raw value/unit. Original
+periodic/exception/lab policies survive grid evaluation; lab/exception expected intervals
+remain null. Explicit plant binding requires a known ID and matching equipment, unit and type.
+
+Clean samples contain point metadata, UTC/raw time, typed finite value and validity. Legitimate
+process-change labels are separate private data. Provenance distinguishes requested/effective
+backend from generation origin: synthetic has seed/profile, physical has model identity and
+no synthetic seed, replay retains its original generator and capture digest. Results distinguish
+requested from actual coverage and retain lazy native sample iterables. Producers validate
+rows; future capture storage must reconcile consumed counts before accepting a capture.
+
+Run the concise contract smoke checks with:
+
+```bash
+poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
+```
+
+See the [architecture](../../docs/architecture/README.md#34-process-source-contracts) and
+[approved execution contracts](../../specs/005-signals-signal-faults/spec.md).

@@ -1,4 +1,21 @@
 # Progress of the backlog, one entry per card (ADR-0023). Written only by `sdd`:
 # never edit by hand. Approvals are bound to the digest of the card's section of backlog.md.
 version: 1
-items: {}
+items:
+  '01':
+    state: verified
+    approvals:
+    - member: mentor
+      at: '2026-12-01T13:08:23+00:00'
+      digest: sha256:bd0820bcefef5e75762b17bc0ba32b56d644056ee4d1f88f8c3465410d984e34
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-01T13:08:46+00:00'
+      digest: sha256:bd0820bcefef5e75762b17bc0ba32b56d644056ee4d1f88f8c3465410d984e34
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/005-01-source-contracts-explicit-backend
+    commit: ''
+    pull_request: ''
+    merged_at: null
