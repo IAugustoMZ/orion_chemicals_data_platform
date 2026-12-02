@@ -135,7 +135,7 @@ propagate; there is no automatic fallback.
 `domain/process_source` contains immutable requests, points, UTC/time metadata, native values,
 private labels, provenance and explicit native/session/cursor continuation. Application ports
 are `ProcessSource.execute` and `CaptureStore.commit/read`. Later cards wire their adapters
-in bootstrap; this card performs no SDK imports or file access.
+in bootstrap. Contract imports perform no SDK initialization or file access.
 
 Requests use half-open UTC windows, a positive integer microsecond grid anchored to the logical
 origin, unique source-scoped point IDs and backend-specific inputs. Reference-v1 supports a
@@ -164,3 +164,63 @@ poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
 
 See the [architecture](../../docs/architecture/README.md#34-process-source-contracts) and
 [approved execution contracts](../../specs/005-signals-signal-faults/spec.md).
+
+## Optional AVEVA capability proof
+
+Card 02 provides `bootstrap.run_aveva_probe` and an explicitly selected licensed integration
+test. The full source CLI belongs to card 06. Portable imports and normal CI do not load .NET
+or require the proprietary SDK. Install the optional Windows dependency through Poetry:
+
+```powershell
+poetry install --with docs,tssource,aveva
+```
+
+Use the matching trusted local SDK 10.0.1 package parent containing `simcentralconnect/`
+and `setup.py`. Extract the licensed toolkit locally, outside Git, with archive-path checks.
+Do not install a public package with a similar name. Start the normal licensed APS application;
+the adapter does not start a service or change licensing configuration. The first target is
+64-bit Python 3.11.9, Python.NET 3.0.5 and the installed .NET Framework runtime.
+
+For the installed G2 detailed-engineering example, run this explicitly selected live test
+after assigning the two paths to your local trusted assets:
+
+```powershell
+$sdkRoot = (Resolve-Path '.cache/aveva-sdk/10.0.1/ScriptingInterface/packages/simcentralconnect').Path
+$model = Join-Path $env:LOCALAPPDATA 'SimSci/SimCentral/Data/SimCentral Examples/Simulations/G2 - Deethanizer Detailed Engineering.simx'
+poetry run pytest tests/tssource/integration/test_aveva_capability_live.py --aveva-live --aveva-sdk-root $sdkRoot --aveva-model $model --no-cov -q -s
+```
+
+The test derives the installation root only from this explicitly selected installed example
+tree. It prints a fresh private evidence directory under `.cache/aveva-runs/`. Default test
+collection skips this live function; that skip is not physical acceptance and carries no AC
+marker. Portable AC regressions use permitted factual recordings separately.
+
+The probe initializes an owned G2 copy through Process, FluidFlow and Dynamics. It confirms
+only reviewed required values without changing their numbers, verifies native units and a
+one-second step, then creates a durable `orion-initial` baseline. Two real steps must advance
+time by one second and restore time plus selected values at the frozen tolerance. Original,
+SDK, library-source and adapter-code hashes are checked again before acceptance.
+
+| Mapped channels | Role | Verified native unit |
+|---|---|---|
+| `FC1.PV`, `FC1.SP` | Feed measurement and setpoint | `kg/s` |
+| `FC1.OP` | Feed controller output | `fraction` |
+| `TC2.PV`, `TC2.SP` | Temperature measurement and setpoint | `K` |
+| `TC2.OP` | Temperature controller output | `fraction` |
+| `PC1.PV`, `PC1.OP` | Pressure measurement and controller output | `kPa`, `fraction` |
+| `LC1.PV`, `LC2.PV` | Level measurements | `fraction` |
+
+These are five ideal measurement channels, two setpoints and three controller outputs.
+They are ten mapped signals, not ten independent sensors or proof of plant-wide coverage.
+The one-second policy describes this capture namespace, not industrial arrival frequencies.
+
+`prepared.simx`, `bindings.json` and completion metadata `prepared.json` remain private.
+Vendor models/code and raw failed-attempt exports never enter Git or container images.
+Metadata declares actual time/status, versions, hashes and selected-state coverage limitations.
+Installed library source hashes and loaded library names are reported separately; they do not
+establish universal native solver-state reproducibility. A failure retains `failure.json` when
+an output directory exists, stops only owned work when needed and never switches backend.
+
+The observed snapshot naming remedy is explained in
+[ADR-0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md).
+A one-hour physical pilot with overlapping inputs and exact replay remain separate work.

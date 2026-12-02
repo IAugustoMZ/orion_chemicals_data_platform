@@ -1,0 +1,306 @@
+{
+  "controllers": {
+    "FC1": [
+      {
+        "name": "SP",
+        "vartype": "Mass_Flow",
+        "uom": "kg/s"
+      },
+      {
+        "name": "PV",
+        "vartype": "Mass_Flow",
+        "uom": "kg/s"
+      },
+      {
+        "name": "OP",
+        "vartype": "Signal",
+        "uom": "fraction"
+      }
+    ],
+    "TC2": [
+      {
+        "name": "SP",
+        "vartype": "Temperature",
+        "uom": "K"
+      },
+      {
+        "name": "PV",
+        "vartype": "Temperature",
+        "uom": "K"
+      },
+      {
+        "name": "OP",
+        "vartype": "Signal",
+        "uom": "fraction"
+      }
+    ],
+    "PC1": [
+      {
+        "name": "PV",
+        "vartype": "Pressure",
+        "uom": "kPa"
+      },
+      {
+        "name": "OP",
+        "vartype": "Signal",
+        "uom": "fraction"
+      }
+    ],
+    "LC1": [
+      {
+        "name": "PV",
+        "vartype": "Fraction",
+        "uom": "fraction"
+      }
+    ],
+    "LC2": [
+      {
+        "name": "PV",
+        "vartype": "Fraction",
+        "uom": "fraction"
+      }
+    ]
+  },
+  "models": [
+    {
+      "name": "XV3",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "E1",
+      "modeltype": "Lib:Process.HX"
+    },
+    {
+      "name": "Refrigerant",
+      "modeltype": "Lib:Process.Source"
+    },
+    {
+      "name": "SNK7",
+      "modeltype": "Lib:Process.Sink"
+    },
+    {
+      "name": "Btms",
+      "modeltype": "Lib:Process.Sink"
+    },
+    {
+      "name": "T1",
+      "modeltype": "Lib:Process.Column"
+    },
+    {
+      "name": "XV1",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "DeC2Feed",
+      "modeltype": "Lib:Process.Source"
+    },
+    {
+      "name": "TC1",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "XV5",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "OVHD",
+      "modeltype": "Lib:Process.Sink"
+    },
+    {
+      "name": "SP1",
+      "modeltype": "Lib:Process.Split"
+    },
+    {
+      "name": "DRAIN",
+      "modeltype": "Lib:Process.Sink"
+    },
+    {
+      "name": "XV6",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "PC1",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "P1",
+      "modeltype": "Lib:Process.Pump"
+    },
+    {
+      "name": "V1",
+      "modeltype": "Lib:Process.Drum"
+    },
+    {
+      "name": "Steam",
+      "modeltype": "Lib:Process.Source"
+    },
+    {
+      "name": "Condensate",
+      "modeltype": "Lib:Process.Sink"
+    },
+    {
+      "name": "XV7",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "TI1",
+      "modeltype": "Lib:Controls.Trans"
+    },
+    {
+      "name": "XV4",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "LC1",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "XV2",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "LC2",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "TC2",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "TI2",
+      "modeltype": "Lib:Controls.Trans"
+    },
+    {
+      "name": "FT1",
+      "modeltype": "Lib:Controls.Trans"
+    },
+    {
+      "name": "FC1",
+      "modeltype": "Lib:Controls.PID"
+    },
+    {
+      "name": "E2",
+      "modeltype": "Lib:Process.HXTR"
+    },
+    {
+      "name": "ST1",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "LC3",
+      "modeltype": "Lib:Controls.OnOff"
+    },
+    {
+      "name": "XV8",
+      "modeltype": "Lib:Process.Valve"
+    },
+    {
+      "name": "S77",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S78",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S79",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S9",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S15",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S82",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S12",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S14",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S85",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S10",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S87",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S88",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S1",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S8",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S2",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S4",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S101",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S102",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S103",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S6",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S5",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S100",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S3",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S7",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S11",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S13",
+      "modeltype": "Lib:Process.Stream"
+    },
+    {
+      "name": "S16",
+      "modeltype": "Lib:Process.Stream"
+    }
+  ]
+}

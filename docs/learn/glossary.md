@@ -26,6 +26,8 @@ introduces them.
 | **Control plane (AI)** | how agents are governed: model routing, guardrails, cost, audit, loop limits |
 | **Daylight-saving gap** | local clock readings skipped when the UTC offset moves forward |
 | **Digest** | a SHA-256 fingerprint of content; an approval stores the digest of what was approved |
+| **Durable baseline** | a named simulation state preserved by private export/import and verified through actual restoration |
+| **Ideal measurement** | a model-derived process value without independently simulated sensor error |
 | **Dossier** | the folder `specs/<id>-<slug>/` holding everything about one piece of work |
 | **Driver** (plant) | a shared influence on equipment in an area |
 | **Hold-out site** | a site reserved for independent evaluation and identified in the private reference |

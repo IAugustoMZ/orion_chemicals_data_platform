@@ -1,7 +1,8 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Card 01 implementation checkpoint after G4. Native source contracts, ports and explicit
-> selection now exist. Concrete generators, source commands and physical proof remain planned.
+> Cards 01-02 implementation checkpoint after G4. Native contracts and the optional licensed
+> capability probe now exist. One-second step/restoration proof is separate from the still
+> planned portable generator, full-hour physical capture, replay and source commands.
 > Each later card updates this guide against its actual code and evidence before its PR;
 > the complete implemented guide is reviewed at G6.
 
@@ -13,8 +14,9 @@ numbers misses those relationships. A sensor defect is different again: the phys
 may be healthy while its observed value is wrong. This dossier creates the clean reference;
 the later fault dossier changes observations separately.
 
-We have one licensed AVEVA workstation. It can potentially supply physically coupled model
-trajectories, but its automation still needs proof. Other machines need useful fresh data
+We have one licensed AVEVA workstation. Card 02 demonstrates real connection, coupled channels,
+a solved one-second step and two baseline restorations. Longer capture still needs proof.
+Other machines need useful fresh data
 without that installation. The accepted design therefore has a small seeded synthetic
 reference process, optional physical capture, and replay of accepted captured values.
 
@@ -68,6 +70,7 @@ boundary makes accepted values reusable without rerunning that application.
 | Specification size | Concise complete contracts by card | A fixed line cap conflicted with the required template | [0037](../../docs/architecture/decisions/0037-size-execution-specifications-by-complete-contracts.md) |
 | SDK integration | Optional local netfx adapter with owned model copies | Vendored/global dependencies break portability/governance | [0038](../../docs/architecture/decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md) |
 | Reproduction | Canonical capture/manifest and counter-addressed synthetic innovations | Solver reruns and opaque RNG snapshots cannot promise the same replay contract | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) |
+| Durable physical baseline | Rename one snapshot in a private owned export, reload and verify | SDK rename acknowledgements did not establish the exported name or restoration | [0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md) |
 
 ADR-0034 records the superseded AVEVA/replay-only direction. ADR-0032 and the archived
 scenario approach remain research input for the future YAML scenario dossier. They do
@@ -75,7 +78,8 @@ not authorize that implementation in 005.
 
 ## 5. The design: layers, classes and patterns
 
-The following classes are planned, not present in the current source tree.
+`ProcessSource` and `CaptureStore` are implemented ports. The source implementations in this
+target diagram remain planned; the current physical operation is the smaller capability probe.
 
 ```mermaid
 classDiagram
@@ -118,7 +122,77 @@ classDiagram
 | Interface segregation | Small session/store/draw ports instead of one universal simulator object |
 | Liskov substitution | Validate capabilities instead of pretending all backends share state semantics |
 
+The implemented physical slice has a narrower class boundary:
+
+```mermaid
+classDiagram
+    class InspectAveva {
+        run() AvevaProbeResult
+    }
+    class AvevaSession {
+        <<Protocol>>
+        prepare()
+        read() AvevaFrame
+        step()
+        restore()
+        assert_isolated()
+        export() digest
+    }
+    class SdkSession
+    class CoherentReader
+    class OwnedModelAccess
+    class VendorCalls {
+        <<Protocol>>
+        call() nativeValue
+    }
+    class SdkBoundary
+    InspectAveva --> AvevaSession
+    SdkSession ..|> AvevaSession
+    SdkSession --> CoherentReader
+    SdkSession --> OwnedModelAccess
+    OwnedModelAccess --> VendorCalls
+    CoherentReader --> VendorCalls
+    SdkBoundary ..|> VendorCalls
+```
+
+`AvevaSession` is the application port: it expresses experiment actions without SDK managers
+or files. `VendorCalls` is an internal infrastructure seam for replaying permitted SDK
+results. `OwnedModelAccess` is a facade that binds calls to an owned identity and deadline.
+`CoherentReader` is responsible only for a native batch, while the session owns preparation
+and preservation. These separate responsibilities let the pure frame checks reject a bad
+restore without depending on how the SDK dispatched it. Bootstrap constructs the concrete
+session and boundary only on an explicit physical invocation.
+
 ## 6. How it behaves at runtime
+
+The implemented capability probe follows this sequence before any completed physical dataset
+is attempted. A step acknowledgement can arrive while the solver still reports busy; an idle
+wait and actual time check are distinct requirements.
+
+```mermaid
+sequenceDiagram
+    participant Probe as "InspectAveva"
+    participant Session as "SdkSession"
+    participant Reader as "CoherentReader"
+    Probe->>Session: Prepare owned model and durable baseline
+    Session->>Session: Initialize modes and discover actual channels
+    Session->>Session: Preserve export, close owned preparation, import execution copy
+    Probe->>Session: Read baseline
+    Session->>Reader: Wait idle, bracket batch with actual time
+    loop Twice
+        Probe->>Session: Execute one native step
+        Probe->>Session: Read and verify one-second advance
+        Probe->>Session: Restore baseline with state/history options
+        Session->>Reader: Confirm restored clock and values
+        Session->>Session: Restore prior snapshot preferences
+    end
+    Probe->>Session: Check original/session isolation and export accepted preparation
+```
+
+The named snapshot is made durable in an owned export because the tested SDK's client rename
+did not persist in its export. This changes metadata, not process equations, units or values.
+The preparation session is closed only after preserving its export. A new unique execution
+identity prevents overwriting the original or another simulation. See ADR-0040 above.
 
 The planned successful path confirms values before publishing a completed capture.
 
@@ -235,6 +309,41 @@ Invalid work therefore cannot trigger SDK startup through a factory. The adapter
 outside a fallback handler: if it fails, its original error reaches the caller. The existing
 architecture contracts already cover these subpackages, so no import-linter rule changed.
 
+For implemented card 02, read these modules next:
+
+1. [Physical frames](../../src/tssource/domain/process_source/aveva_capability.py):
+   `verify_step` requires an observed one-second advance within one microsecond.
+   `verify_restoration` compares clock/shape and the approved analog tolerance, not an SDK
+   boolean. The result retains actual baseline, stepped and restored frames.
+2. [Probe operation](../../src/tssource/application/aveva_capabilities.py):
+   `InspectAveva` runs two cycles and isolation checks before invoking accepted export.
+   A failure has no alternate-backend factory to call.
+3. [Runtime](../../src/tssource/infrastructure/aveva/runtime.py) and
+   [boundary](../../src/tssource/infrastructure/aveva/boundary.py): trusted roots, 64-bit
+   Windows and explicit netfx precede vendor imports. Task waits are bounded. Conversion to
+   native JSON ends the framework boundary; only this module uses dynamic .NET values.
+4. [Initialization](../../src/tssource/infrastructure/aveva/initialization.py) and
+   [inventory](../../src/tssource/infrastructure/aveva/inventory.py): model transitions can
+   make previously calculated values newly specified. Only the reviewed 18-field allowlist
+   can be confirmed, using unchanged values in actual native units. Inventory chooses ten
+   justified channels: five ideal PVs, two SPs and three outputs. It does not count every
+   solver variable as a sensor. Controller names remain the explicitly scoped equipment IDs.
+5. [Owned XML](../../src/tssource/infrastructure/aveva/owned_model.py),
+   [snapshot naming](../../src/tssource/infrastructure/aveva/snapshot_name.py) and
+   [baseline](../../src/tssource/infrastructure/aveva/baseline.py): preflight XML rejects DTDs,
+   entities and ambiguous identities. Byte-preserving copies avoid changing physics.
+   A fresh imported export makes `orion-initial` durable. Restore preferences include state
+   values and history, and their prior settings are restored after the observed check.
+6. [Reader](../../src/tssource/infrastructure/aveva/coherent_read.py) and
+   [session](../../src/tssource/infrastructure/aveva/session.py): a read requires idle and
+   input/specification/solve completion; actual time must remain unchanged around the batch.
+   Values remain in native `kg/s`, `K`, `kPa` or `fraction` units without clipping.
+7. [Artifacts](../../src/tssource/infrastructure/aveva/probe_artifacts.py) and
+   [fingerprints](../../src/tssource/infrastructure/aveva/fingerprints.py): accepted completion
+   metadata follows both restorations and checks of read-only assets. Code fingerprints use
+   normalized newlines and relative paths; private runtime assets retain their content hashes.
+   Installed library source fingerprints are distinct from the reported loaded library names.
+
 ## 9. Security
 
 The [spec's STRIDE table](spec.md#security-and-threat-model) maps threats to the six smoke
@@ -242,7 +351,9 @@ checks. Model/SDK/capture hashes establish identity; strict XML/JSON validation 
 input; row/file/time limits bound work; private truth stays separate from consumer bytes.
 An owned disposable model and explicit physical selection prevent accidental operations on
 originals or unrelated sessions. No licence secret, plant write or arbitrary script endpoint
-is introduced. These are implementation obligations, not completed security verification.
+is introduced. Card 02 exercises XML rejection, owned call scoping, timeout diagnostics,
+read-only asset checks and actual original/session isolation. Full independent security
+review still belongs to G6.
 
 ## 10. How we tested it
 
@@ -250,9 +361,8 @@ At this checkpoint document consistency, whitespace and strict documentation-sit
 passed. The full existing Windows suite also ran: 373 tests passed and 22 plant/catalogue
 CLI tests failed in code unchanged from main, with `os.fchmod` unavailable in observed traces.
 Windows mypy reported two matching attribute errors; a separate Linux-platform mypy check
-passed. The [validation log](validation.md) records those limits. No process backend, live
-connection, synthetic renderer or capture has been tested because none has been implemented.
-G5 is pending; do not present these baseline checks as feature acceptance.
+passed. The [validation log](validation.md) records those baseline platform limits.
+Dossier G5 is pending; do not present baseline checks as acceptance of all six source cards.
 
 Card 01 adds 19 passing focused checks in
 [test_source_contract.py](../../tests/tssource/test_source_contract.py), marked against AC1-AC7.
@@ -268,6 +378,15 @@ The approved strategy is six focused smoke groups with representative failure ca
 licensed capability/pilot runs are separate from portable recorded regressions. A skipped
 live test is not a pass. Synthetic checks include the required seeds and 24-hour chunk/state
 comparison; the physical pilot requires two real one-hour runs with frozen tolerances.
+
+Card 02 adds portable smoke groups for runtime availability, safe owned XML, actual recorded
+channel metadata, coherent native reads, two observed restorations and failure/publication
+ordering. It keeps the ineffective-revert recording as a negative regression. These records
+contain factual values/status/units approved by the user, not vendor code or model files.
+The real selected integration test passed against the production adapter on this workstation;
+the validation log binds the final live run to its code/runtime/model fingerprints.
+Default CI skips the unmarked-for-AC live function before importing the SDK. That skip is
+not a physical pass. One-second proof also does not establish the later one-hour pilot.
 
 ## 11. Run it yourself
 
@@ -286,6 +405,18 @@ help does not yet offer `source`. Compare that with the proposed command walkthr
 [ux-approach.md](ux-approach.md). Do not run those future source examples until their cards
 are built. Later exercises will use the actual implemented commands and accepted captures.
 
+For portable capability regressions, run:
+
+```bash
+poetry run pytest tests/tssource -k aveva --no-cov -q
+```
+
+For the actual licensed run, follow the explicit SDK/model paths and opt-in command in the
+[component README](../../src/tssource/README.md#optional-aveva-capability-proof). Inspect the
+printed private directory's `bindings.json` and `prepared.json`. Compare the actual clock
+sequence `0, 1, 0, 1, 0` and point values; leave proprietary `.simx` files private. The extra
+internal reads in the manifest confirm preparation/export and do not represent extra steps.
+
 ## 12. Pitfalls and what we would do differently
 
 - Counting all simulator variables as sensors overstates instrumentation. Review actual roles.
@@ -295,8 +426,14 @@ are built. Later exercises will use the actual implemented commands and accepted
 - Exact capture replay and tolerance-based solver reruns are different promises.
 - The original 50-line cap conflicted with the required template. Complete card-oriented
   contracts resolved that conflict; cosmetic annexes would not.
-- More documents are not physical proof. The next substantive evidence must come from the
-  implemented capability probe after the first contract card is delivered.
+- The tested SDK's rename acknowledgement and client metadata did not establish the exported
+  snapshot name. A verified owned export/reimport remedied that specific observed failure.
+- A solved step acknowledgement can precede idle. The production probe's first run caught
+  this race; an explicit idle wait now precedes the coherent read.
+- A snapshot created at time zero can report no Trend history. This does not imply a failed
+  state capture, nor does selected-value restoration prove universal solver serialization.
+- The next physical acceptance result must be the separately specified one-hour pilot;
+  the two short cycles must not be promoted into an hour of evidence.
 
 ## 13. Questions for the mentee
 
@@ -308,6 +445,7 @@ are built. Later exercises will use the actual implemented commands and accepted
 6. Why is the completion manifest published last, and what does that not guarantee?
 7. Which evidence distinguishes recorded regression from a newly executed physical run?
 8. What would break if .NET/vendor objects became part of the source-domain contracts?
+9. Why can a client-side snapshot name disagree with an exported baseline, and how do we detect it?
 
 ## 14. Glossary
 
@@ -323,3 +461,6 @@ are built. Later exercises will use the actual implemented commands and accepted
 | Process label | Private explanation of a legitimate operating input/change |
 | Replay | Exact reading of accepted stored values without rerunning a simulator |
 | Smoke test | Small focused check of a useful path and representative failures |
+| Coherent batch | Values bracketed by an unchanged actual solver instant at a paused solved state |
+| Ideal measurement | A model-derived physical value with no independently simulated sensor error |
+| Durable baseline | A named state that survives owned export/import and observed restoration checks |

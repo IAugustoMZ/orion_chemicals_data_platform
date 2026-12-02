@@ -23,6 +23,7 @@ from tssource.application.timestamp_codec import TimestampCodec
 from tssource.domain.benchmark import BenchResult, Format
 from tssource.domain.naming.catalogue_builder import CatalogueBuilder
 from tssource.domain.plant.builder import PlantBuilder
+from tssource.domain.process_source.aveva_capability import AvevaProbeResult
 from tssource.domain.time.resolution import LocalResolution
 from tssource.domain.time.site_zone import SITE_ZONES, SiteCode
 from tssource.infrastructure.catalogue_parquet import CatalogueParquetWriter
@@ -121,3 +122,57 @@ def build_catalogue_use_case(seed: int) -> BuildCatalogue:
     return BuildCatalogue(
         seed, PlantBuilder(), build_catalogue_builder(seed), CatalogueParquetWriter()
     )
+
+
+def run_aveva_probe(
+    sdk_root: Path, installation: Path, model: Path, output: Path
+) -> AvevaProbeResult:
+    """Explicitly wire and run the optional Windows proof; portable startup never calls it.
+
+    Roots must be trusted local assets. Output must be fresh. No environment discovery,
+    automatic simulator startup, fallback or proprietary asset installation happens here.
+    """
+    import time
+
+    from tssource.application.aveva_capabilities import InspectAveva
+    from tssource.domain.process_source.errors import SourceError
+    from tssource.infrastructure.aveva.boundary import SdkBoundary
+    from tssource.infrastructure.aveva.fingerprints import probe_fingerprints
+    from tssource.infrastructure.aveva.owned_model import read_model_xml
+    from tssource.infrastructure.aveva.session import SdkSession
+
+    started = time.monotonic()
+    if output.exists():
+        raise SourceError("AVEVA probe requires a fresh output directory")
+    read_model_xml(model)
+    fingerprints, assets = probe_fingerprints(sdk_root, installation)
+    boundary = SdkBoundary(sdk_root, installation / "Scripting/DotNetFwk")
+    session = SdkSession(
+        boundary,
+        model,
+        output,
+        {**boundary.identity, **fingerprints},
+        deadline=started + 480,
+        read_only_assets=assets,
+    )
+    detach = False
+    try:
+        result = InspectAveva(session).run()
+        detach = True
+        return result
+    except SourceError as error:
+        detach = session.retain_failure(error)
+        raise
+    except OSError as error:
+        failure = SourceError(
+            "private probe artifact could not be preserved",
+            operation="preserve",
+            category="artifact_error",
+            known_state="outcome_unknown",
+            corrective_action="inspect the retained owned proof and output permissions",
+        )
+        detach = session.retain_failure(failure)
+        raise failure from error
+    finally:
+        if detach:
+            boundary.disconnect()

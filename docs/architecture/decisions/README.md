@@ -63,3 +63,4 @@ ADR is listed here and has a status and a date.
 | [0037](0037-size-execution-specifications-by-complete-contracts.md) | We size execution specifications by complete contracts | Accepted |
 | [0038](0038-isolate-the-local-aveva-sdk-and-runtime.md) | We isolate the local AVEVA SDK and runtime | Accepted |
 | [0039](0039-preserve-process-captures-with-verified-manifests.md) | We preserve process captures with verified manifests | Accepted |
+| [0040](0040-verify-durable-owned-dynamic-baselines.md) | We verify durable owned dynamic baselines | Accepted |

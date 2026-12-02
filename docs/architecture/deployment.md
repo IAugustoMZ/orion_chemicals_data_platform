@@ -1,6 +1,6 @@
 # Deployment
 
-Everything runs on one machine with **Docker Compose** (ADR-0006). This page shows what runs, how
+The platform runs on one machine with **Docker Compose** (ADR-0006). This page shows what runs, how
 it is reached and how it is hardened. It changes in the same branch as `compose.yaml` or any
 Dockerfile ([architecture-upkeep.md](../../harness/architecture-upkeep.md)).
 
@@ -45,7 +45,12 @@ including running it without Docker.
 ## Rules for every future service
 
 The approved [005 design](../../specs/005-signals-signal-faults/spec.md) treats licensed
-AVEVA simulation as external Windows experiment authoring. Planned synthetic/replay commands
+AVEVA simulation as external Windows experiment authoring. Card 02's optional host probe uses
+Poetry group `aveva`, a trusted local SDK root and the normal licensed desktop session.
+It creates no platform service and exposes no port. Prepared artifacts and SDK assets stay
+outside images; current live setup is documented in the
+[component README](../../src/tssource/README.md#optional-aveva-capability-proof).
+Planned synthetic/replay commands
 use the existing portable environment; no new service, port or image has been deployed.
 Do not infer that AVEVA runs inside the Linux container or is available on other machines.
 The owned-model runtime boundary is recorded in [ADR-0038](decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md).

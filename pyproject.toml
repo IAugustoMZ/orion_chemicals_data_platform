@@ -23,6 +23,12 @@ packages = [
     { include = "tssource", from = "src" },
 ]
 
+[tool.poetry.group.aveva]
+optional = true
+
+[tool.poetry.group.aveva.dependencies]
+pythonnet = {version = "3.0.5", platform = "win32"}
+
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.3,<10"
 pytest-cov = ">=6.0,<8"
@@ -94,7 +100,10 @@ packages = ["sdd", "agent_hooks", "tssource"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tools", "src"]
-markers = ["ac(id): proves one acceptance criterion, e.g. PBI-002-02:AC1 (ADR-0023)"]
+markers = [
+    "ac(id): proves one acceptance criterion, e.g. PBI-002-02:AC1 (ADR-0023)",
+    "aveva_live: explicitly selected licensed Windows simulator checks, separate from portable AC tests",
+]
 addopts = "--cov=sdd --cov=agent_hooks --cov=tssource --cov-report=term-missing --cov-fail-under=85"
 
 [tool.coverage.run]
