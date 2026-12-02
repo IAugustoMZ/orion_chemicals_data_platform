@@ -16,6 +16,16 @@ At the design checkpoint, G0-G4 passed and all implementation cards still awaite
 individual approvals. Dossier/whitespace checks and the strict documentation build passed
 apart from the eight pre-existing warnings in dossiers 000-004.
 
+Card 02's final licensed production test passed on 2026-12-02 in 74.24 seconds. It connected
+to the normal APS session, inventoried ten native channels, advanced two one-second steps,
+restored the named dynamic baseline twice and checked original/session isolation. Its private
+evidence is `.cache/aveva-runs/live-d9c447ff21b1/`. The current adapter fingerprint is recorded
+in `prepared.json` and the permitted runtime fixture; a portable test recomputes it.
+This is capability acceptance, not the later one-hour pilot or exact capture/replay proof.
+Card 02 passed `poetry run sdd item verify 005 02` in isolated Linux on its first run:
+all ten deterministic checks and AC1-AC6 passed, with 88% rounded total coverage. The harness
+records card 02 as verified. Dossier G5 remains pending for the remaining cards.
+
 ## Code review
 
 TODO(sdd): Findings of the code review (correctness, readability, tests, docstrings) and how
@@ -51,6 +61,74 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 - [ ] Teaching guide complete
 
 ## Build log
+
+2026-12-02, card 02: implemented the optional native capability port and SDK adapter, with
+trusted local package/assembly roots, explicit netfx selection, owned identities and bounded
+task waits. The portable source path imports no proprietary runtime. Python.NET 3.0.5 belongs
+to optional Windows group `aveva`; no vendor asset is in Git or an image.
+
+The actual product reports `10.0.1+39ad5e6581047f9466ea2111a26488065ba83c61`, managed assembly
+10.0.1.1532, SDK 10.0.1, Python 3.11.9 and netfx 4.0.30319.42000. The final live run used the
+installed G2 Detailed Engineering example. `bindings.json` declares five ideal PV channels,
+two setpoints and three controller outputs in actual `kg/s`, `K`, `kPa` and `fraction` units.
+These ten signals do not establish ten physical sensors or broad plant coverage. Model-kind
+counts distinguish equipment, controllers/transmitters and stream model instances.
+
+| Meaningful attempt | Observed result | Remedy/result |
+|---|---|---|
+| Load matching SDK under netfx | Runtime loaded; absent endpoint prevented connection | Start/leave the normal licensed desktop running; connection succeeded |
+| Import uniquely named XML using generic filename | SDK used the file stem as identity | Stop before further writes; make both filename and top-level identity unique and owned |
+| Process to FluidFlow initialization | Required values became unconfirmed | Discover exact flags/units; confirm only 18 allowlisted existing values unchanged |
+| Cross-mode invariant restoration | SDK rejected snapshot/current-mode mismatch | Do not retry; use documented required-value confirmation on the owned copy |
+| Native Dynamics step | Actual time advanced 0 to 1 with ten coherent finite values | Verified at the one-second grid; no interpolated or synthetic rows |
+| SDK snapshot rename/revert | Client name and acknowledgement did not establish exported name or restored time | Native unrenamed snapshot restored; durable owned-export naming/reimport then passed as `orion-initial` |
+| First production coherent read | Solved acknowledgement preceded idle | Add explicit bounded idle wait; production probe then passed |
+| Final endpoint recheck | Desktop endpoint stopped; no model call dispatched | User confirmed the normal desktop running; final current-code proof passed |
+
+The final production probe `.cache/aveva-final-live-3.log` passed its live integration test
+in 74.24 seconds. Its private directory contains `prepared.simx`, `bindings.json` and completed
+`prepared.json`. Seven internal frame checks have actual times `0,0,1,0,1,0,0`; they represent
+two step/restoration cycles, not seven independent time intervals. Both restorations satisfied
+the frozen selected-value tolerance and exact baseline clock comparison. A snapshot at time
+zero has no Trend history to load; this is not a claim of universal solver checkpoint coverage.
+
+Original model, selected SDK/assembly/code and installed library-source assets were hashed
+before and checked after the proof. Loaded library names are recorded separately; source
+package hashes do not prove all repository definitions identical. The code fingerprint uses
+normalized newlines and relative paths, scopes bootstrap to its physical probe function, and
+includes the relevant native point/validation/frame contracts. Unrelated portable factory
+changes do not invalidate it; physical code changes do.
+
+The 36 focused portable AVEVA checks passed, with the separately selected live test skipped
+by default. An isolated Linux run, with private SDK/model mounts hidden and Windows `.venv`
+read-only, passed 449 tests and skipped the licensed test at 87.68% total coverage before the
+final fingerprint regression was added. That run does not replace final item verification.
+Windows strict Linux-target typing passed for 145 source files; six import contracts, Bandit,
+format/lint and the strict docs build passed. Existing Windows `os.fchmod` baseline limitations
+remain outside this card; full deterministic verification uses Linux.
+
+The secret scanner flagged eight exact SHA-256 values in the permitted recordings. A local
+audit recomputed them from the original model, SDK binding/assembly, installed source-library
+package, current adapter code and raw probe reports before classifying them as false positives.
+The standard baseline retains those exact reviewed entries with portable paths; no plugin,
+entropy threshold or generic hexadecimal exclusion was changed. Raw review evidence remains
+in `.cache/aveva-checksum-review.json`. No credential or licensing file was read.
+
+Same-card upkeep includes ADR-0040, architecture/module and lifecycle diagrams, deployment
+boundary, root/component READMEs, glossary and the teaching guide. T06 stays open until PR
+delivery. The GitHub CLI remains unauthenticated after the user's earlier refusal to sign in;
+the final handoff will provide a pushed reviewable branch and PR creation link.
+
+Final card 02 verification: the standard item verifier passed format, lint, strict types,
+all six architecture contracts, the portable full test suite/coverage, Bandit, secrets,
+dependency audit, harness consistency and strict documentation build. It ran with vendor
+SDK/model directories hidden and the host virtual environment read-only. Eight existing
+dossier 000-004 consistency warnings remain; dossier 005 adds no consistency finding.
+No consecutive full-verification failures occurred on this card. The configured
+`pre-commit run --all-files` ran every hook: code/types/architecture, full tests, secrets,
+guard, sync and consistency checks passed. Its only corrective change was normalizing four
+JSON fixture files to LF, causing that formatting hook's first run to return 1. The corrected
+fixtures and this delivery log are rechecked with the configured file hooks before commit.
 
 2026-12-01, card 01: implemented native source contracts, explicit lazy selection and
 role-specific Protocol ports, with AC1-AC7 smoke checks. Validation precedes factory

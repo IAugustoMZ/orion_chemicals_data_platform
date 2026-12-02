@@ -292,13 +292,42 @@ collection. Replay provenance retains the generation backend. Results declare ac
 separately from requested windows; future capture adapters must reconcile consumed rows.
 See the [component contract](../../src/tssource/README.md#process-source-contracts).
 
+### 3.4.1 Optional licensed capability proof
+
+Card 02 adds a native `AvevaSession` Protocol and `InspectAveva` operation. Only the explicit
+bootstrap invocation constructs the optional SDK boundary. Normal imports remain portable.
+
+| Modules | Responsibility |
+|---|---|
+| `domain/process_source/aveva_capability` | Native frames, confirmed step and restoration tolerances |
+| `application/aveva_capabilities` | Require two verified step/restoration cycles before accepted export |
+| `infrastructure/aveva/runtime`, `runtime_identity`, `boundary` | Trusted optional SDK/netfx loading, versions, bounded tasks and native JSON conversion |
+| `model_access`, `initialization`, `inventory` | Owned target/deadline, reviewed unchanged-value confirmations, actual channel units/types |
+| `owned_model`, `snapshot_name`, `baseline` | Safe private copies, durable baseline name and measured state restoration |
+| `coherent_read`, `native_values` | Validate paused solved batches against actual time/status and native types |
+| `session`, `probe_artifacts`, `fingerprints` | Lifecycle, isolation checks, accepted private metadata and input/code fingerprints |
+
+```mermaid
+flowchart LR
+    B["Explicit bootstrap invocation"] --> U["InspectAveva<br/>native application port"]
+    U --> S["SdkSession<br/>owned lifecycle"]
+    S --> P["<img src='https://cdn.simpleicons.org/python/3776AB' width='28' height='28'/><br/>Python SDK boundary"]
+    P --> A["<img src='https://www.aveva.com/content/dam/aveva/images/logos/aveva/header-logo.svg' width='64' height='28'/><br/>AVEVA<br/>licensed Windows host"]
+    S --> F["Private prepared model<br/>bindings and completion metadata"]
+```
+
+The application sees native frames rather than .NET objects. The lifecycle confirms the owned
+identity before writes, preserves the original model, and closes only its exported preparation
+copy before importing the execution copy. Snapshot preferences are verified and restored.
+`prepared.json` is written only after two actual restorations and isolation checks.
+[ADR-0040](decisions/0040-verify-durable-owned-dynamic-baselines.md)
+
 ## 3.5 Reference platform practices
 
 The approved [005 process-source design](../../specs/005-signals-signal-faults/spec.md) adds
-a source domain and small application ports. The optional vendor-session adapter and private
-capture/replay boundary remain planned. A real AVEVA capability proof follows this contract
-card; portable generation
-and replay do not count as physical success. See the design's before/after diagrams and
+a source domain and small application ports. The optional vendor-session capability proof is
+implemented in card 02; full-hour capture and private capture/replay remain planned.
+Portable generation and replay do not count as physical success. See the design's diagrams and
 [teaching guide](../../specs/005-signals-signal-faults/teaching-guide.md).
 
 The industrial data platform we studied (Kairon) contributes its *high-level architecture*, not

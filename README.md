@@ -50,9 +50,11 @@ This repository builds that platform **the way we want AI-assisted software to b
 ## Start here
 
 Dossier [005](specs/005-signals-signal-faults/spec.md) has an approved design for portable
-process generation, optional AVEVA capture and exact replay. Card 01 adds native source
-contracts and explicit selection with focused smoke tests. Generators, source commands and
-live simulator proof remain pending.
+process generation, optional AVEVA capture and exact replay. Card 01 supplies native contracts;
+card 02 adds a licensed Windows capability probe with ten mapped channels and two verified
+one-second step/baseline-restoration cycles. Portable generation, full-hour physical capture,
+replay and source commands remain pending. See the
+[AVEVA setup and live proof](src/tssource/README.md#optional-aveva-capability-proof).
 
 | If you are… | Start with | Then |
 |---|---|---|

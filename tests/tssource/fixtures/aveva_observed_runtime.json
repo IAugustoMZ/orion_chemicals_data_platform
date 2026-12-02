@@ -1,0 +1,12 @@
+{
+  "adapter_sha256": "279e1ca4153af89e3cc8ffb7b3f5c1a0cbe2e3f71f36de0470d28efe44e0a9f0",
+  "assembly_sha256": "3ddc1b5f90cf66336ae3da6b8914ea722c26ca0a0d7da0da3a18e3aab1f1aca2",
+  "assembly_version": "10.0.1.1532",
+  "library_fingerprint_scope": "installed source package; loaded names recorded separately",
+  "library_sources_sha256": "3e9af47d81132590cdb663b22b824899d9a6745166ff0c2c36cf8fab327f3188",
+  "netfx": "4.0.30319.42000",
+  "python": "3.11.9",
+  "pythonnet": "3.0.5",
+  "sdk_sha256": "1b865752da66fe06dac4c7503c198104396377688d7e59d5f70d7c4c4fe0683d",
+  "sdk_version": "10.0.1"
+}

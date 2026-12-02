@@ -1,0 +1,251 @@
+{
+  "schema": 1,
+  "product_version": "10.0.1+39ad5e6581047f9466ea2111a26488065ba83c61",
+  "sdk_version": "10.0.1",
+  "python": "3.11.9",
+  "pythonnet": "3.0.5",
+  "original_model_sha256": "fc831e6527b4ebf03a0f026272112b47523298ba4df680cfeab747e89c249fe1",
+  "raw_trace_sha256": "e7312913bcf57a4aa137b5c9a358a4b83ed1577f4beec50294fa06d221e4be2e",
+  "time_unit": "s",
+  "variables": [
+    "FC1.PV",
+    "FC1.SP",
+    "FC1.OP",
+    "TC2.PV",
+    "TC2.SP",
+    "TC2.OP",
+    "PC1.PV",
+    "PC1.OP",
+    "LC1.PV",
+    "LC2.PV"
+  ],
+  "units": [
+    "kg/s",
+    "kg/s",
+    "fraction",
+    "K",
+    "K",
+    "fraction",
+    "kPa",
+    "fraction",
+    "fraction",
+    "fraction"
+  ],
+  "baseline": [
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationActivities",
+      "result": {
+        "isCompiling": false,
+        "isSolving": false,
+        "optimizationState": [],
+        "scenariosState": [
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          }
+        ]
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 0.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "IVariableManager",
+      "method": "GetVariableValue",
+      "result": [
+        3.7577946538890976,
+        3.7577946538890976,
+        0.49999998428934167,
+        388.42008817973976,
+        388.42008817973976,
+        0.2872470707904606,
+        3031.6,
+        0.49425714055421216,
+        0.497251247917511,
+        0.5
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 0.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "stepped": [
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationActivities",
+      "result": {
+        "isCompiling": false,
+        "isSolving": false,
+        "optimizationState": [],
+        "scenariosState": [
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          }
+        ]
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 1.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "IVariableManager",
+      "method": "GetVariableValue",
+      "result": [
+        3.757793470146977,
+        3.7577946538890976,
+        0.5000000311655296,
+        388.42012635489743,
+        388.42008817973976,
+        0.28724642923572735,
+        3031.600000764069,
+        0.49425714074841315,
+        0.4972512480755537,
+        0.5000001254012002
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 1.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "ineffective_restore": [
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationActivities",
+      "result": {
+        "isCompiling": false,
+        "isSolving": false,
+        "optimizationState": [],
+        "scenariosState": [
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          },
+          {
+            "runStatus": "NeverRun"
+          }
+        ]
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 1.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "IVariableManager",
+      "method": "GetVariableValue",
+      "result": [
+        3.757793470146977,
+        3.7577946538890976,
+        0.5000000311655296,
+        388.42012635489743,
+        388.42008817973976,
+        0.28724642923572735,
+        3031.600000764069,
+        0.49425714074841315,
+        0.4972512480755537,
+        0.5000001254012002
+      ]
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationTimeDetails",
+      "result": {
+        "timeVariableValue": 1.0,
+        "dtParameterValue": 1.0
+      }
+    },
+    {
+      "manager": "ISimulationManager",
+      "method": "GetSimulationStatus",
+      "result": [
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "note": "Observed one-second step; ordinary revert acknowledged success but did not restore time. This fixture does not prove restoration or a full physical pilot."
+}
