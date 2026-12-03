@@ -10,9 +10,9 @@
 - [x] T03 · Update source architecture/README/teaching explanations, run deterministic/item verification and deliver card 01 PR. *(SPEC-005-B01; plan step 1)*
 - [x] T04 · Add recorded-boundary capability smoke and unavailable/timeout checks; prepare the separately selected real smoke. *(SPEC-005-B02; plan step 2; card 02)*
 - [x] T05 · Implement optional runtime/session isolation and owned-copy preparation; pursue actual step/restore and sensor inventory with documented remedies. *(SPEC-005-B02; plan step 2; card 02)*
-- [ ] T06 · Retain permitted actual traces/live evidence, update setup/deployment/teaching docs, verify and deliver card 02 PR only with honest physical results. *(SPEC-005-B02; plan step 2)*
-- [ ] T07 · Add analytic response/gain and seeded chunk/restore smoke for the frozen reference profile. *(SPEC-005-B03; plan step 3; card 03)*
-- [ ] T08 · Implement counter draws, pure delayed recurrence, ten typed channels, concurrent private labels and native continuation. *(SPEC-005-B03; plan step 3; card 03)*
+- [x] T06 · Retain permitted actual traces/live evidence, update setup/deployment/teaching docs, verify and deliver card 02 PR only with honest physical results. *(SPEC-005-B02; plan step 2)*
+- [x] T07 · Add analytic response/gain and seeded chunk/restore smoke for the frozen reference profile. *(SPEC-005-B03; plan step 3; card 03)*
+- [x] T08 · Implement counter draws, pure delayed recurrence, ten typed channels, concurrent private labels and native continuation. *(SPEC-005-B03; plan step 3; card 03)*
 - [ ] T09 · Run the required 24-hour seeds/partition checks without vendor assets, update model/teaching docs, verify and deliver card 03 PR. *(SPEC-005-B03; plan step 3)*
 - [ ] T10 · Add private capture/replay round trip and representative corruption/path/cursor/history-end checks. *(SPEC-005-B04; plan step 4; card 04)*
 - [ ] T11 · Implement bounded canonical JSONL/manifest publication, integrity validation and exact read-only replay. *(SPEC-005-B04; plan step 4; card 04)*

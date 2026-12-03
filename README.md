@@ -52,8 +52,9 @@ This repository builds that platform **the way we want AI-assisted software to b
 Dossier [005](specs/005-signals-signal-faults/spec.md) has an approved design for portable
 process generation, optional AVEVA capture and exact replay. Card 01 supplies native contracts;
 card 02 adds a licensed Windows capability probe with ten mapped channels and two verified
-one-second step/baseline-restoration cycles. Portable generation, full-hour physical capture,
-replay and source commands remain pending. See the
+one-second step/baseline-restoration cycles. Card 03 adds the portable seeded ten-channel
+reference process through a Python factory, with bounded streaming and native continuation.
+Full-hour physical capture, replay and source commands remain pending. See the
 [AVEVA setup and live proof](src/tssource/README.md#optional-aveva-capability-proof).
 
 | If you are… | Start with | Then |

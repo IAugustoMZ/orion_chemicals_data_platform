@@ -26,6 +26,11 @@ Card 02 passed `poetry run sdd item verify 005 02` in isolated Linux on its firs
 all ten deterministic checks and AC1-AC6 passed, with 88% rounded total coverage. The harness
 records card 02 as verified. Dossier G5 remains pending for the remaining cards.
 
+Card 03 passed `poetry run sdd item verify 005 03` in isolated Linux on its first run:
+AC1-AC8 and all ten deterministic checks passed. Total branch coverage rounds to 88%
+(85% required). The harness records card 03 as verified; cards 01/02 are already merged.
+This proves the portable reference generator, not a physical pilot or complete dossier G5.
+
 ## Code review
 
 TODO(sdd): Findings of the code review (correctness, readability, tests, docstrings) and how
@@ -61,6 +66,38 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 - [ ] Teaching guide complete
 
 ## Build log
+
+2026-12-02, card 03: added the frozen ten-channel reference-v1 profile, exact delayed
+first-order responses, shared/independent OU variation and SHA-256/Box-Muller innovations.
+The application validates source/profile/grid/points, full logical work including hidden
+dependencies and continuation before draws. Native immutable state carries eight response/
+noise values and at most 21 driver values; configuration binding excludes slice/read order.
+The result computes final state in a bounded prepass, then exposes a repeatable lazy sample
+stream. Values retain native int/bool types and original policies; private labels are emitted
+once at logical onset with clipped experiment intervals and seed-independent identities.
+
+Test-first collection failed on the missing generator factory before implementation. The
+first complete focused run passed 14 tests in 505.40 seconds on Windows, including all
+three 24-hour seeds with one-hour/six-hour equality. The expanded focused failure-path run
+passed 18 tests, with three full-day cases deselected, in 10.37 seconds in isolated Linux.
+After observing the full-day cost, the draw adapter caches at most 128 immutable canonical
+key prefixes; it preserves exactly the same full counter keys and never caches random state.
+Final recorded item verification passed on this version on its first run; no full-verification
+failure occurred. Strict typing (154 files), all six import contracts, lint/format, consistency
+and the strict documentation build passed independently before the recorded run.
+
+The Linux quality environment reuses the existing locked Poetry image, hides `.cache`
+(including vendor SDK/models), and mounts the Windows virtual environment read-only. Local
+project entry points were installed through Poetry only. No vendor installation, host
+connection, physical rerun or capture is part of this card's portable proof. ADR-0041,
+architecture/module/runtime diagrams, root/component READMEs, glossary and this teaching
+guide describe the implementation. The existing eight dossier 000-004 warnings remain.
+
+T07/T08 are complete. T09 remains open only for PR delivery: generation, fixed-seed
+partition/state proof, documentation and item verification are complete. GitHub CLI is
+installed locally but reports no authenticated hosts; the prior decision not to sign in is
+preserved. Prepare the pushed branch and exact PR text for a person to publish if no
+authenticated delivery path is available. A person merges before card 04 begins.
 
 2026-12-02, card 02: implemented the optional native capability port and SDK adapter, with
 trusted local package/assembly roots, explicit netfx selection, owned identities and bounded

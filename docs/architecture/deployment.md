@@ -50,8 +50,8 @@ Poetry group `aveva`, a trusted local SDK root and the normal licensed desktop s
 It creates no platform service and exposes no port. Prepared artifacts and SDK assets stay
 outside images; current live setup is documented in the
 [component README](../../src/tssource/README.md#optional-aveva-capability-proof).
-Planned synthetic/replay commands
-use the existing portable environment; no new service, port or image has been deployed.
+Card 03's synthetic Python factory uses the existing portable Poetry environment without
+vendor assets; it adds no service or port. Synthetic/replay CLI commands remain card 06 work.
 Do not infer that AVEVA runs inside the Linux container or is available on other machines.
 The owned-model runtime boundary is recorded in [ADR-0038](decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md).
 

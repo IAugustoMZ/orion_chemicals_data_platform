@@ -253,8 +253,34 @@ import-linter contracts cover these modules without configuration changes.
 | `time`, `point`, `mapping` | Elapsed-to-UTC mapping, channels and explicit plant binding |
 | `inputs`, `request`, `capabilities`, `contract` | Immutable inputs, supported work and source declarations |
 | `observation`, `provenance`, `result` | Clean values, private labels, backend identity and native continuation |
+| `synthetic/profile`, `synthetic/dynamics` | Frozen ten-channel table, exact delayed responses, OU variation and typed clean outputs |
+| `synthetic/state`, `synthetic/identity` | Bounded native numerical history, profile/configuration hashes and separate logical event labels |
 | `application/process_source.py` | Small `ProcessSource` and `CaptureStore` Protocol ports |
 | `application/source_selection.py` | Validate first, construct one supplied factory, preserve adapter failures |
+
+Card 03 adds `application/synthetic_source.py` (`GenerateSynthetic`),
+`application/synthetic_stream.py` (bounded reconstruction/projection) and the
+`application/signal_draws.py` Protocol. Bootstrap's `build_synthetic_source()` injects
+`infrastructure/signal_draws.py` (`CounterSignalDraws`), a standard-library SHA-256/Box-Muller
+adapter independent of catalogue randomness. Existing layer contracts cover these modules.
+
+```mermaid
+flowchart LR
+    B["Bootstrap factory"] --> G["GenerateSynthetic"]
+    G --> P["Frozen profile and pure dynamics"]
+    G --> S["Native immutable numerical state"]
+    G --> D["SignalDraws port"]
+    A["CounterSignalDraws"] -.-> D
+    G --> V["Canonical clean-value stream"]
+    G --> L["Separate private onset labels"]
+```
+
+The draw adapter receives absolute indices and stable channel identities. Dynamics evaluate
+all hidden dependencies; projection selects outputs in profile order. A numerical prepass
+produces final continuation, then the lazy stream repeats that trajectory with one instant
+in memory. State carries eight responses/noises and at most 21 shared-driver values.
+The profile declares generated history, retaining lab/exception null intervals despite its
+one-second evaluation grid. [ADR-0041](decisions/0041-stream-synthetic-values-from-native-state.md)
 
 ```mermaid
 sequenceDiagram
@@ -273,8 +299,9 @@ sequenceDiagram
 ```
 
 Factory construction occurs only after validation succeeds. Selection never catches a source
-failure to try another backend. No concrete source or bootstrap registry is wired yet; later
-cards supply those adapters. Samples retain original scan policies even on a dense grid.
+failure to try another backend. Card 03 wires the portable generator factory; the source CLI
+and additional source adapters remain later cards. Samples retain original scan policies
+even on a dense grid.
 
 ```mermaid
 erDiagram

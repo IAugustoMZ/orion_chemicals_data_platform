@@ -126,16 +126,18 @@ and the hold-out site. See the [version 1 naming convention](../../docs/architec
 
 ## Process-source contracts
 
-Card 01 of dossier 005 provides an in-process contract, interface version 1. It does not yet
-provide source commands or concrete generators. `resolve_backend(None)` selects `synthetic`;
+Card 01 of dossier 005 provides an in-process contract, interface version 1. Card 03 adds
+the portable concrete generator below; source commands remain planned.
+`resolve_backend(None)` selects `synthetic`;
 `aveva` and `replay` require explicit selection. `SelectProcessSource` validates against a
 declared contract/capabilities before constructing the selected lazy factory. Adapter failures
 propagate; there is no automatic fallback.
 
 `domain/process_source` contains immutable requests, points, UTC/time metadata, native values,
 private labels, provenance and explicit native/session/cursor continuation. Application ports
-are `ProcessSource.execute` and `CaptureStore.commit/read`. Later cards wire their adapters
-in bootstrap. Contract imports perform no SDK initialization or file access.
+are `ProcessSource.execute` and `CaptureStore.commit/read`. Bootstrap wires the synthetic
+adapter now; capture/replay adapters remain later cards. Contract imports perform no SDK
+initialization or file access.
 
 Requests use half-open UTC windows, a positive integer microsecond grid anchored to the logical
 origin, unique source-scoped point IDs and backend-specific inputs. Reference-v1 supports a
@@ -164,6 +166,62 @@ poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
 
 See the [architecture](../../docs/architecture/README.md#34-process-source-contracts) and
 [approved execution contracts](../../specs/005-signals-signal-faults/spec.md).
+
+## Portable reference process
+
+Card 03 exposes `bootstrap.build_synthetic_source()` through Python; CLI source commands
+remain card 06 work. Install the ordinary `tssource` Poetry group. No optional vendor group,
+model, host connection or accepted capture is needed. Run the acceptance checks with:
+
+```bash
+poetry run pytest tests/tssource/test_synthetic_source.py --no-cov -q
+```
+
+The callable interface uses the native request/result contract:
+
+```python
+from datetime import UTC, datetime, timedelta
+from tssource.bootstrap import build_synthetic_source
+from tssource.domain.process_source.inputs import SyntheticInputs
+from tssource.domain.process_source.model import BackendKind
+from tssource.domain.process_source.request import SourceRequest
+from tssource.domain.process_source.synthetic.profile import ReferenceProcessProfile
+from tssource.domain.process_source.time import TimeWindow
+
+origin = datetime(2026, 1, 1, tzinfo=UTC)
+points = tuple(c.point.id for c in ReferenceProcessProfile().channels)
+request = SourceRequest(
+    BackendKind.SYNTHETIC,
+    origin,
+    origin + timedelta(hours=24),
+    TimeWindow(origin, origin + timedelta(hours=1)),
+    1_000_000,
+    points,
+    SyntheticInputs(seed=17),
+)
+source = build_synthetic_source()
+result = source.execute(request)
+assert sum(1 for _ in result.samples) == 36000
+```
+
+To resume, retain `result.continuation`, keep the origin, experiment end, seed and grid,
+and replace the execution window with the next adjacent interval. Pass that state as the
+second argument of `source.execute`. State is native and immutable; no opaque RNG snapshot
+or pickled object is needed. Result samples can be iterated again with identical values.
+They are emitted by instant then canonical profile order, regardless of read-selection order.
+
+The frozen `reference-v1` table describes feed flow, its controller/setpoint, pump pressure,
+vessel level/temperature/pressure, concentration, integer running mode and boolean level alarm.
+It supplies a shared mean-reverting influence and independent per-channel variation. A shared
+step at seconds [900,2700) overlaps the flow-setpoint step [1800,3600). Their private labels
+are emitted in the slice containing each onset, with full logical intervals clipped to the
+experiment. Concatenate labels from successive slices; never attach them to value samples.
+
+Only synthetic values are clipped to their declared engineering bounds. The one-second grid
+evaluates every selected channel; it does not change a periodic_5s policy into periodic_1s,
+or invent an expected interval for lab/exception channels. Generated history is declared as
+such, with no existing-capture history. The profile is a reference approximation, not the
+physical AVEVA model. [Streaming decision](../../docs/architecture/decisions/0041-stream-synthetic-values-from-native-state.md)
 
 ## Optional AVEVA capability proof
 
