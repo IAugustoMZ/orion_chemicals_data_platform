@@ -270,29 +270,65 @@ reducing test detail does not remove either deliverable or the real live proof.
 - **Depends on:** 01, 03.
 - **Context:** Portable reuse needs an accepted capture with declared history and provenance.
   A replay must not invent longer history, accept partial output as complete or require the
-  original physical simulator.
+  original physical simulator. Cards 01-03 are merged: `SourceContract`, `SourceRequest`,
+  `SourceResult`, `CaptureRef`, `SourceContinuation` and the small `CaptureStore` port exist.
+  `GenerateSynthetic` now returns repeatable bounded streams and separate onset labels.
+  Its profile-order samples must be canonicalized for the approved capture ordering; the
+  writer must not change their values or request a second generation backend.
 - **What:** A bounded private capture store, completion/integrity validation and a replay
   adapter returning exact logical rows and a validated continuation position.
 - **How:**
-  1. Propose `domain/process_source/capture.py`, `application/capture.py` (`WriteCapture`,
-     `ReplayCapture`) and `infrastructure/process_capture.py` (`PrivateCaptureStore`). The
-     initial versioned format is private JSON Lines samples/labels plus a JSON manifest;
-     G4 freezes filenames under `truth/process-capture/`, schemas and canonical ordering.
+  1. Add native capture metadata/validation under `domain/process_source/capture.py`,
+     `application/capture.py` (`WriteCapture`, `ReplayCapture`) and small adapters rooted at
+     `infrastructure/process_capture.py` (`PrivateCaptureStore`). Reuse existing source
+     values and `CaptureStore.commit/read`; configure the concrete store with one explicit
+     run directory through bootstrap rather than passing filesystem/vendor types inward.
+     Use the schema-1 filenames already frozen in spec.md:
+     `truth/process-capture/{samples.jsonl,process-labels.jsonl,manifest.json}`. Keep JSON
+     UTF-8/LF with sorted keys, compact separators and no nonfinite values. Preserve native
+     float/int/bool distinctions. Canonicalize samples by UTC then point ID within bounded
+     instants, and labels by logical event start/ID; never materialize the whole capture.
   2. Record mapping/profile/model/state and generator versions, UTC origin, raw elapsed unit,
      grid, requested/actual coverage, sample counts/policies, configured interventions,
      requested/confirmed times and source hashes. Preserve original generation backend
      for replay; requested mode `replay` does not relabel source physics. Store measured
-     execution duration/speed separately from reproducible content fingerprints.
+     execution duration/speed in private `execution.json`, separately from reproducible
+     content fingerprints. Compute capture identity from the canonical manifest payload
+     excluding its own `capture_id`; local paths, run IDs and wall time are diagnostic only.
+     Persist separate process labels with their original identities and full logical
+     intervals, not embedded in sample rows or rewritten for a replay selection.
   3. Reuse the staging, private-permission, symlink rejection and handled-error precedent in
      `infrastructure/plant_json.py`. Fresh output directories avoid overwriting accepted
-     captures. Stage data first and publish a completion manifest last; readers verify
-     hashes/counts before acceptance. Do not claim multi-file transactional publication.
+     captures. A writer requires a fresh run destination; a reader opens an existing run
+     without creating directories or changing its files. Check existing ancestors, fixed
+     directories and files for symlinks/reparse redirects. POSIX private directories/files
+     use 0700/0600; Windows retains the reviewed user-controlled ACL-inheritance boundary.
+     Stage data first and publish a completion manifest last; readers verify hashes/counts
+     before acceptance. Do not claim multi-file transactional publication.
   4. Validate bounded manifest/row counts and schema, IDs/types/units, sample key uniqueness,
      order and declared history. Reject a missing completion record, corruption, unsafe paths
-     or partial grid. Keep partial diagnostics separate from accepted capture entries.
+     or partial grid. Reconcile every actual instant's selected point set and exact row
+     count, retaining original units, raw time, validity and policy metadata. Apply the
+     frozen 2 MiB JSON-metadata, 16 KiB JSONL-row, 512 MiB capture and source work bounds.
+     Keep partial diagnostics separate from accepted capture entries; no failure may leave
+     an accepted completion marker. Split serialization, integrity and path checks into
+     small modules rather than expanding one adapter into the entire implementation.
   5. Replay performs no vendor calls or writes to the source capture. Its cursor binds to
      the capture hash, point selection and logical position. Overlong requests return only
      available rows with explicit coverage/end-of-history; never tile or silently interpolate.
+     Declare recorded available history while retaining original generation provenance.
+     Cursor validation binds capture identity, the normalized point set, grid and logical
+     experiment bounds, excluding execution chunk length and point-request order. Emit
+     each unchanged private label in its onset slice, matching the generator's logical-event
+     convention across partitions. Empty intersections return zero rows and end-of-history.
+     Reconcile a one-hour ten-channel capture against a six-hour request in the smoke suite;
+     test exact typed rows/labels and restored cursors without loading any vendor dependency.
+  6. Keep the existing consumer catalogue byte-for-byte unchanged, with all answer-bearing
+     files confined to the capture's truth directory. Add AC1-AC8 tests in
+     `tests/tssource/test_process_capture.py`, including corruption, unsafe-path, interrupted
+     publication and incompatible-cursor cases. Update architecture/data-flow diagrams,
+     root/component READMEs and teaching explanations; retain physical pilot and CLI wiring
+     for cards 05 and 06. Run normal deterministic/item verification before PR delivery.
 - **Out of scope:** Public event files, acquisition checkpoints, compression/retention service,
   dataset lineage, fault truth and broad answer-key leak guards.
 - **Acceptance criteria (EARS):**

@@ -257,6 +257,11 @@ import-linter contracts cover these modules without configuration changes.
 | `synthetic/state`, `synthetic/identity` | Bounded native numerical history, profile/configuration hashes and separate logical event labels |
 | `application/process_source.py` | Small `ProcessSource` and `CaptureStore` Protocol ports |
 | `application/source_selection.py` | Validate first, construct one supplied factory, preserve adapter failures |
+| `capture`, `capture_samples`, `replay_cursor` | Native completed metadata, complete grid/label checks and logical cursor binding |
+| `application/capture.py` | `WriteCapture` and `ReplayCapture` orchestrate the existing native storage port |
+| `infrastructure/process_capture`, `capture_writer`, `capture_reader` | Store facade, fresh publication and full read validation |
+| `infrastructure/capture_files`, `capture_paths`, `capture_read_stream` | Private staging, fixed safe paths and checked bounded row streams |
+| `infrastructure/capture_json`, `capture_*_codec`, `capture_rows` | Strict canonical JSON and explicit native source/row mappings |
 
 Card 03 adds `application/synthetic_source.py` (`GenerateSynthetic`),
 `application/synthetic_stream.py` (bounded reconstruction/projection) and the
@@ -349,11 +354,51 @@ copy before importing the execution copy. Snapshot preferences are verified and 
 `prepared.json` is written only after two actual restorations and isolation checks.
 [ADR-0040](decisions/0040-verify-durable-owned-dynamic-baselines.md)
 
+### 3.4.2 Private capture and replay
+
+Card 04 implements private capture and replay without adding a service or dependency.
+Bootstrap wires `build_capture_writer(output)` and `build_capture_replay(capture)` to
+`PrivateCaptureStore`. The application sees native metadata/rows, never a filesystem path.
+
+```mermaid
+flowchart LR
+    S["Native source result"] --> W["WriteCapture"]
+    W --> P["PrivateCaptureStore"]
+    P --> D["Validate and stage canonical data"]
+    D --> M["Completed manifest published last"]
+    R["ReplayCapture"] --> P
+    P --> V["Verify bytes, schema, grids and file versions"]
+    V --> O["Exact native sample projection"]
+    R --> C["Continuation bound to capture and selection"]
+```
+
+The writer canonicalizes a single complete instant at a time. The reader verifies every
+referenced data byte and row before returning a lazy sample iterable; a later iteration
+checks that it still opens the same regular file version. Replay returns recorded points
+only, preserves original provenance/policies/labels, and reports the actual intersection.
+The diagrams below describe metadata relationships rather than database tables.
+
+```mermaid
+erDiagram
+    CAPTURE_METADATA ||--|| SOURCE_CONTRACT : preserves
+    CAPTURE_METADATA ||--|| ORIGINAL_REQUEST : describes
+    CAPTURE_METADATA ||--|| SOURCE_PROVENANCE : identifies
+    CAPTURE_METADATA ||--|{ SAMPLE_ROW : verifies
+    CAPTURE_METADATA ||--o{ PROCESS_LABEL : keeps_separate
+    CAPTURE_METADATA ||--o{ REPLAY_CURSOR : binds
+    CAPTURE_METADATA ||--o| EXECUTION_DIAGNOSTIC : excludes_from_identity
+```
+
+`execution.json` is excluded from canonical identity. Manifests and process-label metadata
+have the approved metadata byte cap; full sample data remains streamed under the archive
+cap. Fixed filenames, private creation and path checks protect the local truth boundary.
+[ADR-0042](decisions/0042-verify-captures-before-streaming-replay.md)
+
 ## 3.5 Reference platform practices
 
 The approved [005 process-source design](../../specs/005-signals-signal-faults/spec.md) adds
 a source domain and small application ports. The optional vendor-session capability proof is
-implemented in card 02; full-hour capture and private capture/replay remain planned.
+implemented in card 02; full-hour physical capture remains planned.
 Portable generation and replay do not count as physical success. See the design's diagrams and
 [teaching guide](../../specs/005-signals-signal-faults/teaching-guide.md).
 

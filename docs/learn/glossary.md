@@ -53,6 +53,8 @@ introduces them.
 | **Port** | an application-layer `typing.Protocol` describing what a use case needs from the outside |
 | **OU recurrence** | a discrete Ornstein-Uhlenbeck process: mean-reverting variation with a declared time constant and stationary standard deviation |
 | **Numerical prepass** | a bounded pass that computes final continuation before a lazy sample stream is consumed |
+| **Capture identity** | SHA-256 of a canonical completed manifest payload, excluding its own ID and separate execution diagnostics |
+| **File version stamp** | native device/inode/mode/size and modification/change metadata checked when reopening verified capture bytes |
 | **PRD** | Product Requirements Document: the validated product intent of phase 1 |
 | **Readiness** | an artifact is ready when it keeps every template section and has no `TODO(sdd)` |
 | **Reception time** | when a receiving system obtained a record |

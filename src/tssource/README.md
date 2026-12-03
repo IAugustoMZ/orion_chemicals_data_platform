@@ -135,9 +135,9 @@ propagate; there is no automatic fallback.
 
 `domain/process_source` contains immutable requests, points, UTC/time metadata, native values,
 private labels, provenance and explicit native/session/cursor continuation. Application ports
-are `ProcessSource.execute` and `CaptureStore.commit/read`. Bootstrap wires the synthetic
-adapter now; capture/replay adapters remain later cards. Contract imports perform no SDK
-initialization or file access.
+are `ProcessSource.execute` and `CaptureStore.commit/read`. Bootstrap wires synthetic
+generation and private capture/replay. Contract imports perform no SDK initialization or
+file access. Source commands remain card 06 work.
 
 Requests use half-open UTC windows, a positive integer microsecond grid anchored to the logical
 origin, unique source-scoped point IDs and backend-specific inputs. Reference-v1 supports a
@@ -156,7 +156,7 @@ process-change labels are separate private data. Provenance distinguishes reques
 backend from generation origin: synthetic has seed/profile, physical has model identity and
 no synthetic seed, replay retains its original generator and capture digest. Results distinguish
 requested from actual coverage and retain lazy native sample iterables. Producers validate
-rows; future capture storage must reconcile consumed counts before accepting a capture.
+rows; capture storage reconciles consumed counts before accepting a capture.
 
 Run the concise contract smoke checks with:
 
@@ -222,6 +222,85 @@ evaluates every selected channel; it does not change a periodic_5s policy into p
 or invent an expected interval for lab/exception channels. Generated history is declared as
 such, with no existing-capture history. The profile is a reference approximation, not the
 physical AVEVA model. [Streaming decision](../../docs/architecture/decisions/0041-stream-synthetic-values-from-native-state.md)
+
+## Private capture and exact replay
+
+Card 04 provides `build_capture_writer(output)` and `build_capture_replay(capture)` through
+Python. The writer consumes an existing native generation result. It requires a fresh run
+directory; an existing accepted or failed run is never silently overwritten. Choose a new
+output for each attempt. To preserve the `result`, `origin` and `points` from the portable
+example above:
+
+```python
+from pathlib import Path
+from tssource.bootstrap import build_capture_writer, build_capture_replay
+from tssource.domain.process_source.inputs import ReplayInputs
+from tssource.domain.process_source.model import SourceOperation
+
+output = Path(".cache/capture-demo-001")  # Must not already exist.
+reference = build_capture_writer(output).execute(result)
+replay_request = SourceRequest(
+    BackendKind.REPLAY,
+    origin,
+    origin + timedelta(hours=6),
+    TimeWindow(origin, origin + timedelta(hours=6)),
+    1_000_000,
+    points,
+    ReplayInputs(reference.capture_id),
+    SourceOperation.REPLAY,
+)
+replayed = build_capture_replay(output).execute(replay_request)
+assert replayed.status.value == "end_of_history"
+assert replayed.sample_count == 36000
+assert sum(1 for _ in replayed.samples) == 36000
+```
+
+The example captures the first hour of the logical experiment. Requesting six hours cannot
+create five more hours: the result declares only its actual one-hour history. The original
+generation backend, model/profile/hash, effective seed and scan policies remain unchanged.
+Replay returns native typed observations; it does not invoke a generator or vendor runtime.
+Its local query limits are the approved source-operation bounds, independent of original
+generation/extraction caps. The manifest retains those original source limits unchanged.
+
+```text
+capture-demo-001/
+  truth/process-capture/
+    samples.jsonl
+    process-labels.jsonl
+    manifest.json
+    execution.json
+```
+
+Samples use canonical UTC/point-ID ordering. Labels are a separate private projection and
+retain original event identity, scope, intervals and application times. The completed
+manifest reconciles source/request/provenance, actual history, counts, state identity and
+both data-file hashes. Its content ID excludes its own ID; diagnostics such as local paths,
+write duration, throughput and attempt identity live only in `execution.json`.
+
+The writer verifies private staged bytes before publishing the manifest last. The reader
+checks the whole archive before exposing samples, then reopens only the checked regular
+file version. It rejects missing completion, corruption, partial grids, wrong types/units/
+policies, unsafe paths and excessive sizes. Label metadata is bounded by the 2 MiB metadata
+cap; JSONL rows are limited to 16 KiB and the complete archive to 512 MiB. New POSIX private
+directories/files use 0700/0600; Windows retains user-controlled ACL inheritance. No new
+authorization service or multi-file filesystem transaction is claimed.
+
+To resume a replay slice, keep its returned continuation and the same capture, selected
+point set, origin, logical end and grid. Start the next window at its next absolute logical
+position. Reordering point IDs is allowed; changing the point set rejects that cursor.
+Private labels are emitted once in the slice containing each onset. A new query starting
+after an event onset does not re-emit that label as active-event context. A captured subset
+cannot expose another originally declared source point that has no recorded rows.
+
+Run the portable capture/replay acceptance group with:
+
+```bash
+poetry run pytest tests/tssource/test_process_capture.py --no-cov -q
+```
+
+See [ADR-0042](../../docs/architecture/decisions/0042-verify-captures-before-streaming-replay.md)
+and the [module map](../../docs/architecture/README.md#342-private-capture-and-replay).
+The licensed one-hour physical pilot and source CLI remain cards 05 and 06.
 
 ## Optional AVEVA capability proof
 

@@ -54,7 +54,9 @@ process generation, optional AVEVA capture and exact replay. Card 01 supplies na
 card 02 adds a licensed Windows capability probe with ten mapped channels and two verified
 one-second step/baseline-restoration cycles. Card 03 adds the portable seeded ten-channel
 reference process through a Python factory, with bounded streaming and native continuation.
-Full-hour physical capture, replay and source commands remain pending. See the
+Card 04 adds private canonical capture and exact replay through Python factories, with
+integrity checks and honest available history. Full-hour physical capture and source
+commands remain pending. See the
 [AVEVA setup and live proof](src/tssource/README.md#optional-aveva-capability-proof).
 
 | If you are… | Start with | Then |
