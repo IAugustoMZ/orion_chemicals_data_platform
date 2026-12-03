@@ -37,7 +37,7 @@ items:
     pull_request: ''
     merged_at: '2026-12-02T13:12:03+00:00'
   '03':
-    state: verified
+    state: merged
     approvals:
     - member: mentor
       at: '2026-12-02T13:27:12+00:00'
@@ -50,6 +50,23 @@ items:
       git_identity: Icaro Zelioli <i.augustomz@gmail.com>
       note: ''
     branch: feat/005-03-portable-seeded-reference-process
+    commit: a1a405cdb08885e926ee74e27003b340cb79a35f
+    pull_request: ''
+    merged_at: '2026-12-03T02:15:19+00:00'
+  '04':
+    state: verified
+    approvals:
+    - member: mentor
+      at: '2026-12-03T02:42:28+00:00'
+      digest: sha256:09277dff3967913ed70e67b411c72a7061b6cb05cb37cda8047da95e1eb74578
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-03T02:43:59+00:00'
+      digest: sha256:09277dff3967913ed70e67b411c72a7061b6cb05cb37cda8047da95e1eb74578
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/005-04-private-capture-integrity-and-exact
     commit: ''
     pull_request: ''
     merged_at: null

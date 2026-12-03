@@ -1,7 +1,8 @@
 """Composition root: the only place that reads the environment and wires adapters.
 
 The command line receives ready-made objects. Application use cases receive ports.
-This module supplies the benchmark, time core, plant and catalogue adapters.
+This module supplies benchmark, time, plant, catalogue, process-source and
+private-capture adapters.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from datetime import date
 from pathlib import Path
 
 from tssource.application.bench import EventSink, RunBenchmark
+from tssource.application.capture import ReplayCapture, WriteCapture
 from tssource.application.catalogue import BuildCatalogue
 from tssource.application.plant import BuildPlant
 from tssource.application.settings import Settings
@@ -33,6 +35,7 @@ from tssource.infrastructure.naming_draws import SeededDrawSource
 from tssource.infrastructure.numpy_source import NumpyBlockSource
 from tssource.infrastructure.plant_json import PlantJsonWriter
 from tssource.infrastructure.probe import ProcessResourceProbe
+from tssource.infrastructure.process_capture import PrivateCaptureStore
 from tssource.infrastructure.signal_draws import CounterSignalDraws
 from tssource.infrastructure.sinks import JsonlGzipSink, JsonlSink, ParquetSink
 from tssource.infrastructure.zoneinfo_resolver import ZoneInfoResolver
@@ -129,6 +132,16 @@ def build_catalogue_use_case(seed: int) -> BuildCatalogue:
 def build_synthetic_source() -> GenerateSynthetic:
     """Wire the portable reference source without importing or probing vendor resources."""
     return GenerateSynthetic(CounterSignalDraws())
+
+
+def build_capture_writer(output: Path) -> WriteCapture:
+    """Wire original-source publication to one fresh private run destination."""
+    return WriteCapture(PrivateCaptureStore(output))
+
+
+def build_capture_replay(capture: Path) -> ReplayCapture:
+    """Wire read-only portable replay without constructing or probing a vendor source."""
+    return ReplayCapture(PrivateCaptureStore(capture))
 
 
 def run_aveva_probe(

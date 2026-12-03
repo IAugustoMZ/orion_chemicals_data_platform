@@ -1,8 +1,9 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Cards 01-03 implementation checkpoint after G4. Native contracts, the optional licensed
-> capability probe and portable seeded generator now exist. One-second step/restoration proof
-> is separate from the still planned full-hour physical capture, replay and source commands.
+> Cards 01-04 implementation checkpoint after G4. Native contracts, the optional licensed
+> capability probe, portable seeded generator and private capture/replay now exist.
+> One-second step/restoration proof is separate from the still planned full-hour physical
+> capture and source commands.
 > Each later card updates this guide against its actual code and evidence before its PR;
 > the complete implemented guide is reviewed at G6.
 
@@ -73,6 +74,7 @@ boundary makes accepted values reusable without rerunning that application.
 | Reproduction | Canonical capture/manifest and counter-addressed synthetic innovations | Solver reruns and opaque RNG snapshots cannot promise the same replay contract | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) |
 | Durable physical baseline | Rename one snapshot in a private owned export, reload and verify | SDK rename acknowledgements did not establish the exported name or restoration | [0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md) |
 | Immutable streaming result | Numerical prepass plus repeatable lazy samples | Buffering a day exceeds the bound; mutating a result makes continuation consumption-dependent | [0041](../../docs/architecture/decisions/0041-stream-synthetic-values-from-native-state.md) |
+| Verified capture reads | Full integrity/schema/grid validation before a checked lazy sample stream | Validating only at the last row exposes bad data; materializing all rows breaks the buffer contract | [0042](../../docs/architecture/decisions/0042-verify-captures-before-streaming-replay.md) |
 
 ADR-0034 records the superseded AVEVA/replay-only direction. ADR-0032 and the archived
 scenario approach remain research input for the future YAML scenario dossier. They do
@@ -80,9 +82,10 @@ not authorize that implementation in 005.
 
 ## 5. The design: layers, classes and patterns
 
-`ProcessSource` and `CaptureStore` are implemented ports. `GenerateSynthetic` now implements
-the source boundary. Physical capture and replay in this target diagram remain planned;
-the current physical operation is the smaller capability probe.
+`ProcessSource` and `CaptureStore` are implemented ports. `GenerateSynthetic` and
+`ReplayCapture` implement the source boundary. `WriteCapture` and `PrivateCaptureStore`
+implement publication of complete native results. `CaptureAveva` in this target diagram
+remains planned; the current physical operation is the smaller capability probe.
 
 ```mermaid
 classDiagram
@@ -93,6 +96,8 @@ classDiagram
     class GenerateSynthetic
     class CaptureAveva
     class ReplayCapture
+    class WriteCapture
+    class PrivateCaptureStore
     class AvevaSession {
         <<Protocol>>
     }
@@ -105,9 +110,11 @@ classDiagram
     CaptureAveva --> AvevaSession
     CaptureAveva --> CaptureStore
     ReplayCapture --> CaptureStore
+    WriteCapture --> CaptureStore
+    PrivateCaptureStore ..|> CaptureStore
 ```
 
-| Planned abstraction | One responsibility | Why separate |
+| Abstraction | One responsibility | Why separate |
 |---|---|---|
 | SourceContract/SourcePoint | Declare identity, type, unit, time and policy | Prevent assumptions from leaking between backends |
 | SourceRequest/SourceResult | Describe one bounded operation and its actual outcome | Separate requested history from available history |
@@ -253,15 +260,16 @@ did not persist in its export. This changes metadata, not process equations, uni
 The preparation session is closed only after preserving its export. A new unique execution
 identity prevents overwriting the original or another simulation. See ADR-0040 above.
 
-The planned successful path confirms values before publishing a completed capture.
+The implemented storage path validates native values before publishing a completed capture.
+Source CLI commands and the longer physical source remain planned.
 
 ```mermaid
 sequenceDiagram
     actor Engineer
-    participant Command as Source command
+    participant Command as Callable operation
     participant Source as Selected operation
     participant Store as Private store
-    Engineer->>Command: Explicit operation and inputs
+    Engineer->>Command: Explicit operation and native inputs
     Command->>Source: Validated request
     Source->>Source: Confirm values, source and actual coverage
     Source-->>Command: Samples and separate labels
@@ -289,6 +297,61 @@ stateDiagram-v2
 Failed output is diagnostic material, not an accepted capture. These are planned states;
 actual runtime and tests must confirm them during the respective cards.
 
+The implemented store has its own smaller state flow. A completed file is evidence only
+after all staged rows, counts, sizes and hashes have been checked.
+
+```mermaid
+stateDiagram-v2
+    [*] --> ValidatingSource
+    ValidatingSource --> Staging: complete supported native result
+    Staging --> VerifyingBytes: bounded canonical files written privately
+    VerifyingBytes --> Publishing: exact staged-byte fingerprints confirmed
+    Publishing --> Complete: data replaced, completed manifest published last
+    ValidatingSource --> Rejected: inconsistent source or unsafe existing destination
+    Staging --> Incomplete: I/O, row, type or grid failure
+    VerifyingBytes --> Incomplete: byte mismatch
+    Publishing --> Incomplete: completion not published
+    Complete --> [*]
+    Rejected --> [*]
+    Incomplete --> [*]
+```
+
+The writer creates a fresh private run and holds at most one complete sample instant while
+sorting by UTC then point ID. The source generator's profile order is not a storage order.
+Its typed values, raw clock, validity and policy metadata remain unchanged. A failure may
+retain private diagnostics, but an absent completed manifest makes the run unaccepted.
+Publishing the manifest last is a completion protocol, not a multi-file transaction.
+
+The manifest's identity hashes canonical payload bytes with `capture_id` omitted. Original
+contract, normalized selection, logical experiment, actual coverage, provenance, state hash,
+counts, sizes and data hashes are included. Wall time, attempt ID, local path and measured
+capture-writing speed are in separate `execution.json`; changing them cannot rename the
+logical capture. Synthetic state uses a hash of native continuation. Physical state uses
+the declared baseline hash, without pretending that a session handle can be replayed.
+
+On read, metadata and process-label metadata are bounded by 2 MiB, rows by 16 KiB, and the
+whole archive by 512 MiB. The reader first validates all referenced bytes and complete grids,
+then exposes a lazy sample iterable. Iteration reopens only the checked regular file version.
+The stamp contains device, inode, mode, size, modification and change metadata. It catches
+replacement/visible changes; it supplements full hashes rather than replacing them.
+
+Replay projects stored observations. Its declared recorded points are the intersection of
+the original source declaration and the points actually captured. Requesting another source
+point fails, rather than reporting a complete result with missing rows. Private labels retain
+their original scope, including other affected source points, and are emitted only in their
+onset slice. This preserves logical-event identity without inventing active-event context.
+
+A cursor is native immutable data: capture ID, normalized selected-point hash, configuration
+hash and the next origin-relative microsecond position. Its configuration includes origin,
+logical end and grid, but excludes slice length/read order. Thus `[A,B]` and `[B,A]` can share
+a cursor, while `[A]` cannot reuse it. A six-hour request over one recorded hour returns that
+hour and end-of-history; a subsequent empty intersection returns no rows and no invented
+coverage. Neither operation imports a vendor runtime, regenerates data or writes the capture.
+Replay advertises its own approved local query limits rather than inheriting tighter live
+extraction caps. The archived source contract still records those original caps. Otherwise
+a valid six-hour query could be rejected merely because the original source allowed only
+one-hour generation, even though replay reads only the already accepted hour from disk.
+
 ## 7. Data and contracts
 
 ```mermaid
@@ -306,8 +369,9 @@ it cannot silently resume another file. Physical values retain raw simulation ti
 The output grid does not invent periodic expectations for lab/exception points.
 
 The exact schema, profile, limits and time formulas are in the approved [spec](spec.md).
-Source construction, request validation and synthetic continuation now enforce their respective
-invariants. Capture-read validation remains card 04 work.
+Source construction, request validation, synthetic continuation and capture-read validation
+now enforce their respective invariants. Capture metadata records original source/request
+information; replay returns a recorded-history contract and preserves generation provenance.
 
 ## 8. Code tour
 
@@ -429,6 +493,58 @@ For implemented card 03, continue through the following small modules:
    Bootstrap alone constructs `CounterSignalDraws` and injects it. This is dependency inversion
    with a narrow port, not a second configuration or runtime service.
 
+For implemented card 04, read the storage boundary in this order:
+
+1. [Capture metadata](../../src/tssource/domain/process_source/capture.py):
+   `CaptureMetadata` is an immutable value object with original declarations and measured
+   file identity. `validate_generation` checks complete original-source coverage, work
+   limits and agreement of seed/profile or model/baseline with provenance.
+2. [Grid/label rules](../../src/tssource/domain/process_source/capture_samples.py):
+   `ordered_samples` validates one full selected-point instant before sorting it. It checks
+   exact UTC slots, raw clock confirmation within the approved microsecond, duplicate keys,
+   missing/extra rows and original metadata. `ordered_labels` validates original IDs/scope/
+   timing and returns canonical event order. These are pure domain rules without file access.
+3. [Cursor](../../src/tssource/domain/process_source/replay_cursor.py):
+   pure hashing binds immutable content and logical configuration; position arithmetic uses
+   exact integer microseconds. `validate_cursor` rejects incompatible continuations before
+   storage data is exposed.
+4. [Operations](../../src/tssource/application/capture.py): `WriteCapture` delegates to the
+   small existing port. `ReplayCapture` reads verified native data, validates its query,
+   intersects history and creates a lazy selected-value projection. It does not know paths
+   or instantiate another backend. This preserves dependency inversion and interface segregation.
+5. [Store facade](../../src/tssource/infrastructure/process_capture.py):
+   `PrivateCaptureStore` owns the selected path and implements `CaptureStore.commit/read`.
+   Bootstrap alone constructs it through `build_capture_writer`/`build_capture_replay`.
+6. [JSON primitives](../../src/tssource/infrastructure/capture_json.py),
+   [contract codec](../../src/tssource/infrastructure/capture_contract_codec.py),
+   [request codec](../../src/tssource/infrastructure/capture_request_codec.py),
+   [provenance codec](../../src/tssource/infrastructure/capture_provenance_codec.py) and
+   [row codec](../../src/tssource/infrastructure/capture_rows.py): closed mappings reject
+   unknown/duplicate fields, invalid enums, nonfinite values, bool-as-number and noncanonical
+   UTC/JSON. JSON arrays become native immutable parameter tuples; no executable deserialization
+   is supported. Point policies and nullable expectations are independently reconciled.
+7. [Manifest codec](../../src/tssource/infrastructure/capture_metadata_codec.py):
+   serializes canonical source metadata, fixes the two data filenames and checks the
+   manifest's own identity. No filename from untrusted metadata is joined into a path.
+8. [Paths](../../src/tssource/infrastructure/capture_paths.py) and
+   [file staging](../../src/tssource/infrastructure/capture_files.py): all existing path
+   components reject symlink/reparse redirects. Only regular bounded files may be read.
+   Exclusive private staging, fsync, checked replacement and best-effort owned-temp cleanup
+   are distinct from the application operation. Existing run directories are never overwritten.
+9. [Writer](../../src/tssource/infrastructure/capture_writer.py): orchestrates bounded source
+   consumption, staged-byte verification, separate write diagnostics and final manifest
+   publication. An I/O failure cannot become a completed capture; failure evidence stays private.
+   Producer failures with intervention context propagate unchanged. Private diagnostics retain
+   operation, category, known state and corrective action, so an unknown mutation outcome
+   cannot be replaced by a generic fresh-output retry instruction.
+10. [Reader](../../src/tssource/infrastructure/capture_reader.py) and
+    [read stream](../../src/tssource/infrastructure/capture_read_stream.py): check layout,
+    sizes, hashes, schemas, counts and complete canonical grids before returning native data.
+    `StoredSamples` checks its file version when iterated. Explicit small modules give
+    serialization, integrity, path safety and operation policy different reasons to change.
+    OS failures during a later lazy iteration are also mapped to handled source errors;
+    the guarantee is not limited to the initial archive-verification pass.
+
 ## 9. Security
 
 The [spec's STRIDE table](spec.md#security-and-threat-model) maps threats to the six smoke
@@ -439,6 +555,13 @@ originals or unrelated sessions. No licence secret, plant write or arbitrary scr
 is introduced. Card 02 exercises XML rejection, owned call scoping, timeout diagnostics,
 read-only asset checks and actual original/session isolation. Full independent security
 review still belongs to G6.
+
+Card 04 adds fixed capture filenames, ancestor/file redirect checks, exclusive private
+staging, byte/row/work limits, strict native JSON and cursor binding. Readers reject
+nonregular files and changed verified file versions. The capture identity is an integrity
+check, not a signature or identity provider. POSIX private creation and Windows inherited
+user ACLs retain the reviewed local experimental boundary. Tests preserve sibling catalogue
+bytes and reject untrusted semantic corruption even after its hashes are repaired.
 
 ## 10. How we tested it
 
@@ -492,6 +615,41 @@ numerical prepass cannot occur after positive aligned-window validation. Neither
 reachable acceptance behaviour from testing. The existing dossier 000-004 consistency
 warnings remain separate from this card.
 
+Card 04's [capture tests](../../tests/tssource/test_process_capture.py) use real private files.
+One shared immutable fixture contains a full hour and ten channels. It supplies independent
+byte-hash/count/order checks and exact replay comparisons across irregular partitions,
+reordered selected points and reconstructed native cursors. A six-hour request returns only
+one hour; a later empty intersection has no invented rows or coverage. Capture-subset tests
+reject originally declared channels that were never recorded.
+
+Negative cases include missing completion, truncated/rehashed corruption, duplicate/out-of-order
+keys, wrong raw time/policy/type, nonfinite/duplicate-key JSON, oversize metadata/rows,
+interrupted staging/final publication, redirects, and changes after verification. Tests deny
+generator execution and vendor imports on replay. A native physical-origin contract case
+preserves an out-of-range value and model/baseline hashes; it is explicitly not a live
+licensed physical-capture result. Sibling consumer bytes remain identical. Linux exercises
+real symlinks and 0700/0600 creation; Windows can skip the separate unmarked symlink-creation
+test if host privileges prohibit it. Portable AC criteria do not rely on that skip.
+
+The focused Linux run passed 36 checks in 31.03 seconds before the final staged-byte
+corruption regression was added. The [validation log](validation.md) records final item
+verification and coverage; dossier G5 still awaits all remaining cards.
+
+Initial card 04 item verification passed AC1-AC8 and all ten checks on its first recorded run.
+It included all 37 initial capture cases. Total suite coverage rounded to 89%; the new capture/replay
+modules have 88% branch-aware coverage. The suite uses representative boundary failures;
+it is not exhaustive fuzzing of every malformed JSON/native object combination. Production
+responsibilities are split across small modules; the named acceptance file keeps its shared
+one-hour fixture, all eight ACs and related failure vectors together.
+Commit review added a failing regression for a one-hour generation cap inherited by a six-hour
+replay query. The correction preserves original caps in the manifest and uses local replay
+query limits; final recorded verification is repeated on that corrected version.
+Two further review regressions reproduced a disappearing lazy input escaping as a raw OS
+exception and a producer timeout losing its unknown-outcome context. Both failed before
+their fixes and passed afterward. Final verification covers these three review corrections.
+The corrected delivery version passed all ten checks and all 40 capture cases, with 89%
+total suite coverage. Dossier G5 remains pending for cards 05/06.
+
 ## 11. Run it yourself
 
 These commands exist now and are safe ways to inspect this checkpoint:
@@ -502,6 +660,7 @@ poetry run sdd item status 005
 poetry run tssource --help
 poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
 poetry run pytest -q tests/tssource/test_synthetic_source.py --no-cov
+poetry run pytest -q tests/tssource/test_process_capture.py --no-cov
 poetry run sdd check
 ```
 
@@ -543,6 +702,12 @@ internal reads in the manifest confirm preparation/export and do not represent e
 - Dropping hidden level/driver evaluation would make an alarm-only request a different process.
 - A label repeated in every chunk inflates event counts. Emit it at logical onset while
   retaining its full interval; do not clip it separately to each execution slice.
+- A hash match cannot validate a wrong schema or a partial grid. Rehashed semantic corruption
+  must still fail native validation before any accepted samples reach a caller.
+- A source catalogue may declare points that a capture did not select. Replay must reject
+  those points instead of announcing complete counts with missing observations.
+- Generator profile order and canonical storage order serve different purposes. Compare
+  ordered logical rows after canonicalization, preserving native values rather than stringifying them.
 
 ## 13. Questions for the mentee
 
@@ -550,7 +715,8 @@ internal reads in the manifest confirm preparation/export and do not represent e
 2. What is the difference between requesting six hours and having six hours of capture history?
 3. Why do lab/exception policies retain a null expected interval on a one-second evaluation grid?
 4. What should happen after an SDK timeout whose mutation outcome is unknown?
-5. Why must adding an unrelated point leave existing synthetic draw keys unchanged?
+5. What breaks if adding an unrelated point reseeds a synthetic trajectory, or if a changed
+   replay point set silently reuses an old cursor?
 6. Why is the completion manifest published last, and what does that not guarantee?
 7. Which evidence distinguishes recorded regression from a newly executed physical run?
 8. What would break if .NET/vendor objects became part of the source-domain contracts?

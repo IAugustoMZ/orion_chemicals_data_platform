@@ -31,6 +31,18 @@ AC1-AC8 and all ten deterministic checks passed. Total branch coverage rounds to
 (85% required). The harness records card 03 as verified; cards 01/02 are already merged.
 This proves the portable reference generator, not a physical pilot or complete dossier G5.
 
+Card 04 initially passed `poetry run sdd item verify 005 04` in isolated Linux on its first recorded
+run: AC1-AC8 and all ten deterministic checks passed. Total branch coverage rounds to 89%
+(85% required); capture/replay modules have 88% branch-aware coverage. The harness records
+card 04 as verified. Commit review then found and corrected an extraction-limit inheritance
+gap in local replay; final verification is repeated below. Cards 01-03 are merged; dossier
+G5 remains pending for cards 05/06.
+
+The final corrected card 04 version passed `poetry run sdd item verify 005 04`: AC1-AC8,
+all 40 capture cases and all ten deterministic checks passed. Total suite coverage remains
+89%. This is the delivery version, including independent local replay limits, handled lazy
+I/O failures and preservation of source intervention context.
+
 ## Code review
 
 TODO(sdd): Findings of the code review (correctness, readability, tests, docstrings) and how
@@ -67,6 +79,75 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 
 ## Build log
 
+2026-12-03, card 04: both reviewers approved the refined capture/replay card before build.
+Added native capture metadata, complete grid/label validation and capture/selection-bound
+replay cursors. `WriteCapture`/`ReplayCapture` use the existing small `CaptureStore` port;
+bootstrap alone wires the private store. The implementation separates strict native codecs,
+bounded row streams, path safety, staging, publication and full read validation.
+
+The writer consumes only complete original-source results, reconciles generation inputs
+with provenance, canonicalizes at most one instant at a time, verifies staged bytes and
+publishes the completed manifest last. Process-label metadata follows the approved 2 MiB
+metadata cap, with separate 16 KiB row and 512 MiB archive caps. Native state is fingerprinted;
+physical baseline identity is retained without serializing a runtime session handle.
+Execution timing, write speed, local paths and attempt identity remain private diagnostics
+outside the canonical capture ID. POSIX creation requests 0700/0600; Windows uses inherited
+user ACLs. Reads reject redirects, nonregular/changed files, corruption and incomplete grids.
+
+Replay verifies the whole archive before exposing stored observations. It preserves typed
+values, original raw time, units, policy/null expectations, generation identity and separate
+onset labels. Recorded contracts expose only captured points, not every point in the
+original source declaration. Overlong/empty intersections report actual history and
+end-of-history. Restored cursors reject another capture, selected set, logical bounds or
+position, while accepting reordered selections and changed execution slice lengths.
+
+Test-first collection failed on missing capture factories before implementation. The
+expanded Windows focused run passed 26 tests and skipped one unmarked real-symlink test
+because this host disallows unprivileged creation. Linux then passed all 36 focused cases
+in 31.03 seconds, including real redirects and private modes; the final staged-byte
+corruption regression passed separately. Independent rehashed corruption tests exercise
+schema/type/time/policy/grid rejection rather than only detecting a checksum mismatch.
+I/O and manifest-publication failures leave no accepted completion; sibling catalogue
+bytes remain unchanged. Vendor imports and generator execution are explicitly forbidden
+in replay tests. A native physical-origin metadata fixture is not licensed capture evidence.
+
+The component README's native factory example also ran on Windows: it captured one hour
+from a 24-hour logical experiment, requested six hours and returned exactly 36,000 samples
+with end-of-history. Private output is `.cache/card04-readme-8e8ff9f7189c4a9db3d51c5736067d15/`.
+Strict Linux types pass for 170 source files. ADR-0042, architecture/data-flow diagrams,
+root/component READMEs, glossary and teaching guide describe the actual implementation.
+Recorded item verification passed all ACs and ten checks on its first run; no full-verification
+failure occurred on this card. All six layer contracts, security/secret scans, dependency
+audit, consistency and strict site build passed. The existing eight dossier 000-004 warnings
+remain. T10/T11 are complete. T12 remains open only for PR delivery: the same-card documents,
+sync and implementation proof are complete. GitHub CLI is still unauthenticated, so the
+pushed branch and exact PR text will be available for human publication if that remains so.
+
+Commit review reproduced a valid six-hour local replay query failing when its original source
+advertised one-hour generation limits. The new AC5 regression failed before the correction.
+Replay now uses the already approved local query bounds while the manifest retains original
+source limits unchanged. This corrects the promised short-history behavior without contacting
+or loosening limits on the original source. Final recorded verification is repeated on this
+version; the initial full-verification run passed and the focused regression found the gap.
+
+Further error-path review reproduced two failing regressions: deleting a verified input
+before lazy consumption raised raw `FileNotFoundError`, and a producer's explicit timeout/
+unknown-outcome context was replaced by a generic storage failure. Lazy reads now map OS
+failures to `SourceError`; producer errors with explicit operation/category/state propagate
+unchanged and are retained as structured private failure diagnostics. This preserves the
+intervention-before-retry contract without claiming a real licensed failure was run.
+The intermediate verification was stopped so its proof would not be mistaken for the final
+version. All three review regressions then passed together; final item verification follows.
+The next verifier caught one overlong bootstrap module docstring introduced during upkeep.
+That lint failure was corrected by wrapping the line, with no runtime change. The run was
+replaced before repeating the expensive full suite; all format/lint/type prechecks must pass
+on the unchanged final source before the final recorded verification.
+
+Final verification completed successfully on the corrected source: format, lint, strict
+types, six layer contracts, full tests/coverage, security, secrets, dependency audit,
+consistency and strict documentation build all passed. The three reviewed edge cases are
+covered by passing regressions. T10/T11 are complete; T12 awaits only PR publication.
+
 2026-12-02, card 03: added the frozen ten-channel reference-v1 profile, exact delayed
 first-order responses, shared/independent OU variation and SHA-256/Box-Muller innovations.
 The application validates source/profile/grid/points, full logical work including hidden
@@ -93,11 +174,12 @@ connection, physical rerun or capture is part of this card's portable proof. ADR
 architecture/module/runtime diagrams, root/component READMEs, glossary and this teaching
 guide describe the implementation. The existing eight dossier 000-004 warnings remain.
 
-T07/T08 are complete. T09 remains open only for PR delivery: generation, fixed-seed
-partition/state proof, documentation and item verification are complete. GitHub CLI is
-installed locally but reports no authenticated hosts; the prior decision not to sign in is
-preserved. Prepare the pushed branch and exact PR text for a person to publish if no
-authenticated delivery path is available. A person merges before card 04 begins.
+T07-T09 are complete. Commit `a1a405c` passed all configured commit hooks and was pushed.
+A person published and merged [PR #47](https://github.com/IAugustoMZ/orion_chemicals_data_platform/pull/47).
+Fetched `origin/main` contains merge commit `0248aa6` and the exact implementation commit.
+`poetry run sdd item merged 005 03` confirmed that ancestry and recorded card 03 as merged.
+GitHub CLI remains unauthenticated; publication and merge were human actions, not agent
+approvals. Card 04 remains the next separately reviewed and approved card.
 
 2026-12-02, card 02: implemented the optional native capability port and SDK adapter, with
 trusted local package/assembly roots, explicit netfx selection, owned identities and bounded
