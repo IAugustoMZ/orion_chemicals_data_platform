@@ -1,8 +1,8 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Cards 01-02 implementation checkpoint after G4. Native contracts and the optional licensed
-> capability probe now exist. One-second step/restoration proof is separate from the still
-> planned portable generator, full-hour physical capture, replay and source commands.
+> Cards 01-03 implementation checkpoint after G4. Native contracts, the optional licensed
+> capability probe and portable seeded generator now exist. One-second step/restoration proof
+> is separate from the still planned full-hour physical capture, replay and source commands.
 > Each later card updates this guide against its actual code and evidence before its PR;
 > the complete implemented guide is reviewed at G6.
 
@@ -33,8 +33,9 @@ these fixtures completes platform completeness scoring or the full capacity spre
 
 ## 3. Architecture before and after
 
-Current implementation builds plant/catalogue metadata and offers benchmark load; there is
-no process-source renderer or source command yet. Card 01 adds the native domain and
+The pre-dossier implementation builds plant/catalogue metadata and offers benchmark load.
+Card 03 now supplies a portable process-source renderer through Python; source commands
+remain planned. Card 01 adds the native domain and
 application selection boundary described in the [module map](../../docs/architecture/README.md#34-process-source-contracts).
 
 ```mermaid
@@ -71,6 +72,7 @@ boundary makes accepted values reusable without rerunning that application.
 | SDK integration | Optional local netfx adapter with owned model copies | Vendored/global dependencies break portability/governance | [0038](../../docs/architecture/decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md) |
 | Reproduction | Canonical capture/manifest and counter-addressed synthetic innovations | Solver reruns and opaque RNG snapshots cannot promise the same replay contract | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) |
 | Durable physical baseline | Rename one snapshot in a private owned export, reload and verify | SDK rename acknowledgements did not establish the exported name or restoration | [0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md) |
+| Immutable streaming result | Numerical prepass plus repeatable lazy samples | Buffering a day exceeds the bound; mutating a result makes continuation consumption-dependent | [0041](../../docs/architecture/decisions/0041-stream-synthetic-values-from-native-state.md) |
 
 ADR-0034 records the superseded AVEVA/replay-only direction. ADR-0032 and the archived
 scenario approach remain research input for the future YAML scenario dossier. They do
@@ -78,8 +80,9 @@ not authorize that implementation in 005.
 
 ## 5. The design: layers, classes and patterns
 
-`ProcessSource` and `CaptureStore` are implemented ports. The source implementations in this
-target diagram remain planned; the current physical operation is the smaller capability probe.
+`ProcessSource` and `CaptureStore` are implemented ports. `GenerateSynthetic` now implements
+the source boundary. Physical capture and replay in this target diagram remain planned;
+the current physical operation is the smaller capability probe.
 
 ```mermaid
 classDiagram
@@ -165,6 +168,62 @@ session and boundary only on an explicit physical invocation.
 
 ## 6. How it behaves at runtime
 
+The portable source validates the whole experiment before requesting any innovation. An
+innovation is one normally distributed input to a recurrence; it is not sensor-defect noise.
+The profile gives eight continuous channels, one integer pump mode, and a boolean alarm.
+The alarm depends on clean observed level even when level is omitted from requested outputs.
+
+```mermaid
+sequenceDiagram
+    participant Caller as "Python caller"
+    participant Source as "GenerateSynthetic"
+    participant Draws as "SignalDraws"
+    participant Dynamics as "Pure dynamics"
+    Caller->>Source: Logical experiment, execution slice, optional continuation
+    Source->>Source: Validate profile, identities, grid, total work and state
+    loop Each instant in the bounded numerical prepass
+        Source->>Draws: Seed, stable identity, purpose, absolute index
+        Source->>Dynamics: Previous response/noise/history and native innovations
+        Dynamics-->>Source: Next immutable state
+    end
+    Source-->>Caller: Final continuation, separate onset labels and lazy samples
+    Caller->>Source: Consume sample iterable
+    Source->>Dynamics: Reconstruct identical trajectory from incoming state
+    Source-->>Caller: One instant of canonical requested clean samples
+```
+
+At time zero, responses equal the declared centres and variation is zero. For a first-order
+response, `next = target + (previous - target) * exp(-1 / tau)`: after five taus a step's
+remaining error is `exp(-5)`, less than 5% of its commanded change. A delay shifts the input
+history, not the output timestamp. Sample `i` uses the input over interval `[i-1,i)` delayed
+by the table's number of seconds. Setpoint output itself changes immediately at second 1800.
+
+OU means Ornstein-Uhlenbeck: mean-reverting variation. Multiplying the previous value by
+`a = exp(-1/tau)` and adding `SD * sqrt(1-a*a) * normal` preserves the intended stationary
+variance. The shared driver has tau 60 and SD 0.1; independent channel variation has tau 20
+and the table's SD. Driver history retains 21 positions because maximum delay is 20 seconds.
+This coupling is declared reference behaviour rather than a fitted physical correlation.
+
+The draw key contains schema/profile, root seed, channel or driver identity, purpose and
+absolute index. It excludes the output collection and slice. SHA-256 supplies two 52-bit
+open-interval uniforms, mapped by Box-Muller to a native normal. The domain receives that
+number through the small `SignalDraws` Protocol and never imports randomness or infrastructure.
+The pinned runtime defines exact equality; another platform's math library is not promised
+to yield identical bits. Changing the seed changes noisy values but leaves event identities.
+
+The result includes final continuation before the caller iterates. To preserve that immutable
+contract without storing a day, a prepass computes only numerical state, then iteration
+repeats those calculations and projects requested values. This spends extra CPU to keep RAM
+bounded. No files are opened. All ten evaluated channels count against the sample cap even
+when only one is selected. The full profile hash and logical request bind continuation;
+schema, shape, finite numbers and next-position agreement are checked before any draws.
+
+Labels belong to the logical experiment, not to noisy values or execution calls. A slice
+emits an event only when it contains the event's onset. Its interval is the full logical
+interval clipped at experiment end. Joining adjacent slices therefore retains one label per
+event, including when a label spans several slices. A caller starting after zero must supply
+the preceding native continuation. Value samples never contain these private explanations.
+
 The implemented capability probe follows this sequence before any completed physical dataset
 is attempted. A step acknowledgement can arrive while the solver still reports busy; an idle
 wait and actual time check are distinct requirements.
@@ -247,7 +306,8 @@ it cannot silently resume another file. Physical values retain raw simulation ti
 The output grid does not invent periodic expectations for lab/exception points.
 
 The exact schema, profile, limits and time formulas are in the approved [spec](spec.md).
-Future code must enforce them at construction, request validation and capture-read boundaries.
+Source construction, request validation and synthetic continuation now enforce their respective
+invariants. Capture-read validation remains card 04 work.
 
 ## 8. Code tour
 
@@ -344,6 +404,31 @@ For implemented card 02, read these modules next:
    normalized newlines and relative paths; private runtime assets retain their content hashes.
    Installed library source fingerprints are distinct from the reported loaded library names.
 
+For implemented card 03, continue through the following small modules:
+
+1. [Profile](../../src/tssource/domain/process_source/synthetic/profile.py):
+   `ReferenceProcessProfile` exposes the frozen typed channel table. `ReferenceChannel`
+   binds metadata to centre, gains, tau, delay and stationary noise SD. Its bounds apply only
+   to synthetic output, preserving the different physical-source contract.
+2. [Dynamics](../../src/tssource/domain/process_source/synthetic/dynamics.py): pure
+   `first_order`, `target`, `ou`, `advance` and `clean_values` functions keep numerical rules
+   independent of draws, files and SDKs. All responses advance even if not projected.
+3. [State](../../src/tssource/domain/process_source/synthetic/state.py): `SyntheticState`
+   stores last emitted index, response/noise tuples and driver history. `restore_state`
+   checks the existing `SourceParameter` payload rather than deserializing executable objects.
+4. [Identity](../../src/tssource/domain/process_source/synthetic/identity.py): hashes profile
+   and logical configuration; `process_labels` creates seed-independent private event labels.
+5. [Draw port](../../src/tssource/application/signal_draws.py) and
+   [adapter](../../src/tssource/infrastructure/signal_draws.py): a small Protocol describes
+   addressed normals; `CounterSignalDraws` supplies them without mutable shared RNG state.
+6. [Stream](../../src/tssource/application/synthetic_stream.py): `SyntheticTrajectory`
+   orchestrates innovations into native states; `SyntheticSamples` projects selected channels
+   in canonical profile order with original UTC/raw-time and policy metadata.
+7. [Use case](../../src/tssource/application/synthetic_source.py): `GenerateSynthetic`
+   validates, restores state, computes final continuation and returns the repeatable iterable.
+   Bootstrap alone constructs `CounterSignalDraws` and injects it. This is dependency inversion
+   with a narrow port, not a second configuration or runtime service.
+
 ## 9. Security
 
 The [spec's STRIDE table](spec.md#security-and-threat-model) maps threats to the six smoke
@@ -388,6 +473,25 @@ the validation log binds the final live run to its code/runtime/model fingerprin
 Default CI skips the unmarked-for-AC live function before importing the SDK. That skip is
 not a physical pass. One-second proof also does not establish the later one-hour pilot.
 
+Card 03's tests in
+[test_synthetic_source.py](../../tests/tssource/test_synthetic_source.py) cover AC1-AC8.
+For each frozen seed 17/29/43, they stream a full 24 hours in one-hour and six-hour partitions
+and compare ordered-value fingerprints, labels, counts and reconstructed native final state.
+Each path has 864,000 samples with finite, bounded values and unchanged policy metadata.
+An independent analytic trajectory check covers onset, delays, overlapping commands and
+removal; isolated responses also meet the five-tau threshold. Selection-order and subset
+checks include an alarm whose level channel is hidden. Representative failures reject
+unknown profiles/points/parameters/grids, excess work and malformed or misplaced native state
+before requesting innovations. A guarded import check rejects vendor imports on the portable
+path. The [validation log](validation.md) records the actual verification outcomes.
+
+The recorded item verifier passed all ten checks on its first run with 88% total suite
+coverage; the new synthetic modules have 99% branch-aware coverage. Two defensive exits
+are unexercised: missing engineering bounds cannot occur in the frozen profile, and an empty
+numerical prepass cannot occur after positive aligned-window validation. Neither excludes a
+reachable acceptance behaviour from testing. The existing dossier 000-004 consistency
+warnings remain separate from this card.
+
 ## 11. Run it yourself
 
 These commands exist now and are safe ways to inspect this checkpoint:
@@ -397,6 +501,7 @@ poetry run sdd status 005
 poetry run sdd item status 005
 poetry run tssource --help
 poetry run pytest -q tests/tssource/test_source_contract.py --no-cov
+poetry run pytest -q tests/tssource/test_synthetic_source.py --no-cov
 poetry run sdd check
 ```
 
@@ -434,6 +539,10 @@ internal reads in the manifest confirm preparation/export and do not represent e
   state capture, nor does selected-value restoration prove universal solver serialization.
 - The next physical acceptance result must be the separately specified one-hour pilot;
   the two short cycles must not be promoted into an hour of evidence.
+- Using one mutable RNG across requested points would make selection order change values.
+- Dropping hidden level/driver evaluation would make an alarm-only request a different process.
+- A label repeated in every chunk inflates event counts. Emit it at logical onset while
+  retaining its full interval; do not clip it separately to each execution slice.
 
 ## 13. Questions for the mentee
 
@@ -446,6 +555,8 @@ internal reads in the manifest confirm preparation/export and do not represent e
 7. Which evidence distinguishes recorded regression from a newly executed physical run?
 8. What would break if .NET/vendor objects became part of the source-domain contracts?
 9. Why can a client-side snapshot name disagree with an exported baseline, and how do we detect it?
+10. Why does the synthetic result compute numerical state before its samples are consumed,
+    and what changes would make that tradeoff worth revisiting?
 
 ## 14. Glossary
 
@@ -464,3 +575,5 @@ internal reads in the manifest confirm preparation/export and do not represent e
 | Coherent batch | Values bracketed by an unchanged actual solver instant at a paused solved state |
 | Ideal measurement | A model-derived physical value with no independently simulated sensor error |
 | Durable baseline | A named state that survives owned export/import and observed restoration checks |
+| OU recurrence | Mean-reverting variation with declared tau and stationary standard deviation |
+| Numerical prepass | Bounded calculation of final state before projecting a lazy sample stream |

@@ -202,25 +202,44 @@ reducing test detail does not remove either deliverable or the real live proof.
 - **Depends on:** 01; performed after the capability risk has been assessed in 02.
 - **Context:** Other developer machines and CI need new process-like data without AVEVA or an
   existing capture. A bounded reference process supplies coherent channels while explicitly
-  making a different fidelity claim from the physical simulator.
+  making a different fidelity claim from the physical simulator. Cards 01 and 02 are merged:
+  native request/result contracts exist, and the real G2 capability proof has demonstrated
+  step/read and two baseline restorations. This card supplies the approved portable default;
+  full-hour physical capture and exact replay remain cards 05 and 04 respectively.
 - **What:** A ten-channel versioned reference profile, pure dynamics and deterministic
   continuation over a 24-hour fixture, with concurrent process influences and private labels.
 - **How:**
-  1. Propose `domain/process_source/synthetic/profile.py`, `dynamics.py` and `state.py` for
+  1. Add `domain/process_source/synthetic/profile.py`, `dynamics.py` and `state.py` for
      `ReferenceProcessProfile`, response/relationship rules and `SyntheticState`. Declare
      equipment roles, engineering/normal bounds, centres, gains, delays, time constants,
-     shared disturbance and independent temporal variation before implementing tests at G4.
-  2. Propose `application/synthetic_source.py` with `GenerateSynthetic` and a `SignalDraws`
-     port. `infrastructure/signal_draws.py` uses existing numerical dependencies with stable
-     point/purpose keys; do not reuse catalogue RNG domains or Python's randomized hash.
-     Keep vendor/model/file dependencies out of this path.
+     shared disturbance and independent temporal variation exactly as frozen in spec.md's
+     reference-v1 table. Reuse the existing `SourcePoint`, `SourceContract`, `SourceRequest`,
+     `CleanSample`, `ProcessLabel`, `SourceProvenance` and `SourceResult` types; retain the
+     `synthetic:reference-v1` namespace and each channel's declared type and scan policy.
+  2. Add `application/synthetic_source.py` with `GenerateSynthetic` implementing the existing
+     `ProcessSource.execute(request, continuation)` port and a small `SignalDraws` Protocol.
+     `infrastructure/signal_draws.py` implements ADR-0039's standard-library SHA-256 counter
+     keys and Box-Muller mapping, independent of catalogue NumPy streams. Wire the reusable
+     factory only in bootstrap. Keep vendor/model/file dependencies out of this path.
   3. Implement exact-grid recurrence, delayed-driver history and explicit native immutable
      continuation state. A shared input plus a setpoint change overlap in the fixture.
      Keep process labels separate and anchor their identities to the logical experiment,
-     not to chunk calls. Discrete channels, if present in the profile, retain allowed types.
+     not to chunk calls or seed. Carry validated numerical state through the existing
+     `SourceContinuation` native parameter payload; reject incompatible configuration or
+     position. Hidden driver/level dependencies remain evaluated when outputs are omitted.
+     Preserve native integer pump mode and boolean alarm values. Apply the fixed shared
+     step on [900,2700) seconds and flow-setpoint step on [1800,3600), with intervals clipped
+     to the logical experiment. Preserve logical event identities across execution slices.
   4. Bound only synthetic clean values to its declared engineering ranges. Validate isolated
      noiseless gains/delays and the five-time-constant response separately from noisy runs.
      Do not impose a universal correlation band or claim closed-loop physical calibration.
+  5. Validate requests before draws: reference-v1 only, one-second grid, known unique points,
+     supported typed inputs and approved work bounds. Keep buffers within 3,600 instants;
+     generated-on-request history must not claim an existing capture. Run the frozen 24-hour
+     seeds 17/29/43 and exact one-hour/six-hour partition/native-restore comparisons without
+     vendor assets. Add representative invalid-profile/grid/state checks to the same compact
+     smoke suite. Update architecture, component/root README and teaching explanations in
+     this card; no CLI or capture-store implementation yet.
 - **Out of scope:** Full equipment-family renderer, physical solver, sensor-defect noise,
   YAML authoring, capture publication and actual acquisition schedules.
 - **Acceptance criteria (EARS):**

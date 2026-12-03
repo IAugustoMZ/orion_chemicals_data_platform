@@ -18,6 +18,7 @@ from tssource.application.bench import EventSink, RunBenchmark
 from tssource.application.catalogue import BuildCatalogue
 from tssource.application.plant import BuildPlant
 from tssource.application.settings import Settings
+from tssource.application.synthetic_source import GenerateSynthetic
 from tssource.application.time_table import ResolveTimeTable
 from tssource.application.timestamp_codec import TimestampCodec
 from tssource.domain.benchmark import BenchResult, Format
@@ -32,6 +33,7 @@ from tssource.infrastructure.naming_draws import SeededDrawSource
 from tssource.infrastructure.numpy_source import NumpyBlockSource
 from tssource.infrastructure.plant_json import PlantJsonWriter
 from tssource.infrastructure.probe import ProcessResourceProbe
+from tssource.infrastructure.signal_draws import CounterSignalDraws
 from tssource.infrastructure.sinks import JsonlGzipSink, JsonlSink, ParquetSink
 from tssource.infrastructure.zoneinfo_resolver import ZoneInfoResolver
 
@@ -122,6 +124,11 @@ def build_catalogue_use_case(seed: int) -> BuildCatalogue:
     return BuildCatalogue(
         seed, PlantBuilder(), build_catalogue_builder(seed), CatalogueParquetWriter()
     )
+
+
+def build_synthetic_source() -> GenerateSynthetic:
+    """Wire the portable reference source without importing or probing vendor resources."""
+    return GenerateSynthetic(CounterSignalDraws())
 
 
 def run_aveva_probe(
