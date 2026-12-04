@@ -54,7 +54,7 @@ items:
     pull_request: ''
     merged_at: '2026-12-03T02:15:19+00:00'
   '04':
-    state: verified
+    state: merged
     approvals:
     - member: mentor
       at: '2026-12-03T02:42:28+00:00'
@@ -67,6 +67,23 @@ items:
       git_identity: Icaro Zelioli <i.augustomz@gmail.com>
       note: ''
     branch: feat/005-04-private-capture-integrity-and-exact
+    commit: 6e569d8e5308129f1a4999b579bc33547d19c63d
+    pull_request: ''
+    merged_at: '2026-12-04T17:59:13+00:00'
+  '05':
+    state: verified
+    approvals:
+    - member: mentor
+      at: '2026-12-04T18:03:40+00:00'
+      digest: sha256:eb6cb5cecc1665c93e1708f86ad9947d67183003f24a8c0f5a0ecda69c3ac391
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-04T18:03:53+00:00'
+      digest: sha256:eb6cb5cecc1665c93e1708f86ad9947d67183003f24a8c0f5a0ecda69c3ac391
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/005-05-confirmed-aveva-capture-with-concurrent
     commit: ''
     pull_request: ''
     merged_at: null

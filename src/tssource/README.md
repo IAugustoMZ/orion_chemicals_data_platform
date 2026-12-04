@@ -302,6 +302,41 @@ See [ADR-0042](../../docs/architecture/decisions/0042-verify-captures-before-str
 and the [module map](../../docs/architecture/README.md#342-private-capture-and-replay).
 The licensed one-hour physical pilot and source CLI remain cards 05 and 06.
 
+## Confirmed AVEVA capture
+
+Card 05 adds the explicit Python operation `run_aveva_capture(sdk_root, installation,
+prepared_folder, output, origin)`. It requires a completed, current capability proof from
+`run_aveva_probe`; it does not discover SDK paths or substitute portable data. The probe
+closes only its confirmed idle owned model after exporting the accepted baseline.
+
+The pilot restores a fresh owned copy twice. Each run records exactly 3,600 solved instants
+in [0,3600), at one-second spacing across the ten reviewed channels. At second 60 it assigns
+`FC1.SP = 15000 kg/h`; at second 120 it assigns `TC2.SP = 120 C`. The SDK receives explicit
+engineering units and readback confirms each change at its requested source instant.
+Stored samples retain the discovered native units, with separate private intervention labels.
+
+Each run uses the existing canonical capture format at `OUT/run-N/truth/process-capture/`.
+Private model copies, native frames, failures and measurements live under
+`OUT/truth/aveva-pilot/`. The pair's `report.json` is published only after the frozen numerical
+comparison passes; it is separate from either capture's content identity. Failed attempts
+retain diagnostics and do not publish a completed partial capture. The 1,800-second pilot
+deadline bounds each run; a busy activity flag permits only bounded read polling.
+
+Run the licensed proof separately, with the normal desktop open and explicit trusted paths:
+
+```powershell
+poetry run pytest tests/tssource/integration/test_aveva_capture_live.py --aveva-live --aveva-sdk-root SDK_PACKAGE_PARENT --aveva-model INSTALLED_G2_SIMX --no-cov -s
+```
+
+The default portable suite skips this licensed test. Its outcome and private evidence path
+are recorded in [validation](../../specs/005-signals-signal-faults/validation.md).
+The current-code test passed on 2026-12-04: both runs produced 36,000 samples in less than
+1,800 seconds each, with a maximum observed value difference of 0.0. Exact replay of the
+first actual capture also passed in isolated Linux without any vendor import. These are
+results for the declared G2 fixture, not general industrial-capacity or solver guarantees.
+Source CLI commands remain card 06 work. The external Windows/Compose boundary is unchanged.
+[Capture decision](../../docs/architecture/decisions/0043-confirm-physical-capture-before-publication.md)
+
 ## Optional AVEVA capability proof
 
 Card 02 provides `bootstrap.run_aveva_probe` and an explicitly selected licensed integration

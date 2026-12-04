@@ -180,6 +180,20 @@ class SdkSession:
         )
         return names
 
+    def close_completed(self) -> None:
+        """Release only the idle owned probe after its accepted prepared files exist.
+
+        Keeping its exported artifacts permits later capture without leaving an unrelated
+        open model that would prevent the global snapshot preferences from being isolated.
+        """
+        if self._restores != 2 or not self._isolated:
+            raise SourceError("cannot close a probe before accepted export and isolation")
+        self._access.idle(timeout_seconds=30)
+        self._access.call("ISimulationManager", "CloseSimulation", False, 30000)
+        opened = sequence(self._access.global_call("ISimulationManager", "GetOpenSimulations"))
+        if sorted(map(str, opened)) != sorted(map(str, self._unrelated)):
+            raise SourceError("owned probe closure did not preserve unrelated sessions")
+
     def retain_failure(self, error: SourceError) -> bool:
         """Stop only confirmed/pending owned work after an unknown outcome; never retry it.
 

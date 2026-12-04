@@ -66,3 +66,4 @@ ADR is listed here and has a status and a date.
 | [0040](0040-verify-durable-owned-dynamic-baselines.md) | We verify durable owned dynamic baselines | Accepted |
 | [0041](0041-stream-synthetic-values-from-native-state.md) | We stream synthetic values from native state | Accepted |
 | [0042](0042-verify-captures-before-streaming-replay.md) | We verify captures before streaming replay | Accepted |
+| [0043](0043-confirm-physical-capture-before-publication.md) | We confirm physical capture before publication | Accepted |

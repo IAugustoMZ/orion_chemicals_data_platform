@@ -1,9 +1,9 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Cards 01-04 implementation checkpoint after G4. Native contracts, the optional licensed
+> Cards 01-05 implementation checkpoint after G4. Native contracts, the optional licensed
 > capability probe, portable seeded generator and private capture/replay now exist.
-> One-second step/restoration proof is separate from the still planned full-hour physical
-> capture and source commands.
+> Card 05 implements full-hour physical capture; its live numerical evidence is reported
+> separately in validation.md. Source commands remain card 06 work.
 > Each later card updates this guide against its actual code and evidence before its PR;
 > the complete implemented guide is reviewed at G6.
 
@@ -16,7 +16,8 @@ may be healthy while its observed value is wrong. This dossier creates the clean
 the later fault dossier changes observations separately.
 
 We have one licensed AVEVA workstation. Card 02 demonstrates real connection, coupled channels,
-a solved one-second step and two baseline restorations. Longer capture still needs proof.
+a solved one-second step and two baseline restorations. Card 05's longer capture has its
+own separately recorded acceptance evidence in validation.md.
 Other machines need useful fresh data
 without that installation. The accepted design therefore has a small seeded synthetic
 reference process, optional physical capture, and replay of accepted captured values.
@@ -75,6 +76,7 @@ boundary makes accepted values reusable without rerunning that application.
 | Durable physical baseline | Rename one snapshot in a private owned export, reload and verify | SDK rename acknowledgements did not establish the exported name or restoration | [0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md) |
 | Immutable streaming result | Numerical prepass plus repeatable lazy samples | Buffering a day exceeds the bound; mutating a result makes continuation consumption-dependent | [0041](../../docs/architecture/decisions/0041-stream-synthetic-values-from-native-state.md) |
 | Verified capture reads | Full integrity/schema/grid validation before a checked lazy sample stream | Validating only at the last row exposes bad data; materializing all rows breaks the buffer contract | [0042](../../docs/architecture/decisions/0042-verify-captures-before-streaming-replay.md) |
+| Physical completion | Capture-specific native port, coherent samples and confirmed setpoint units | Dispatch-only publication cannot establish actual completion | [0043](../../docs/architecture/decisions/0043-confirm-physical-capture-before-publication.md) |
 
 ADR-0034 records the superseded AVEVA/replay-only direction. ADR-0032 and the archived
 scenario approach remain research input for the future YAML scenario dossier. They do
@@ -84,8 +86,8 @@ not authorize that implementation in 005.
 
 `ProcessSource` and `CaptureStore` are implemented ports. `GenerateSynthetic` and
 `ReplayCapture` implement the source boundary. `WriteCapture` and `PrivateCaptureStore`
-implement publication of complete native results. `CaptureAveva` in this target diagram
-remains planned; the current physical operation is the smaller capability probe.
+implement publication of complete native results. `CaptureAveva` implements the physical
+source through `AvevaCaptureSession`; the separate capability operation prepares its baseline.
 
 ```mermaid
 classDiagram
@@ -294,8 +296,8 @@ stateDiagram-v2
     Failed --> [*]
 ```
 
-Failed output is diagnostic material, not an accepted capture. These are planned states;
-actual runtime and tests must confirm them during the respective cards.
+Failed output is diagnostic material, not an accepted capture. Cards 04/05 implement these
+states; portable regressions and separately selected licensed runs provide their evidence.
 
 The implemented store has its own smaller state flow. A completed file is evidence only
 after all staged rows, counts, sizes and hashes have been checked.
@@ -545,6 +547,65 @@ For implemented card 04, read the storage boundary in this order:
     OS failures during a later lazy iteration are also mapped to handled source errors;
     the guarantee is not limited to the initial archive-verification pass.
 
+### Card 05: from solver acknowledgements to accepted samples
+
+Read `application/aveva_capture.py` first. `CaptureAveva` receives a small Protocol rather
+than a vendor client. This is dependency inversion: the experiment describes the native
+actions it needs, and infrastructure supplies them. Keeping capture separate from
+`AvevaSession` avoids requiring preparation/export methods from every capture implementation
+(interface segregation). Construction does not open a model. `execute` validates the whole
+request first, so an unsupported slice or grid has no simulator side effect.
+
+`infrastructure/aveva/prepared_capture.py` checks completion metadata, file identities,
+ten native point bindings and the zero-second baseline. It preserves discovered units and
+sorts values with their point identities. A sorted point list with unsorted values would
+silently assign one channel's value to another; the explicit map prevents that error.
+
+`CaptureSession` owns the external lifecycle. `OwnedModelAccess` binds every model operation
+to a unique owned ID and bounds calls by the remaining pilot budget. `CoherentReader`
+brackets a batched value read with solver-clock reads and checks solved status. A true
+single-step acknowledgement does not establish that activity flags have settled: only a
+busy read can be polled again, and the step itself is never blindly redispatched.
+`BoundedCalls` is a decorator around the native call boundary: it gives every request only
+the budget remaining before the read/pilot deadline. Six sequential requests cannot each
+consume a fresh thirty seconds. The reader already performs activity/status checks, so
+repeating them in a separate precheck adds remote-call cost without strengthening acceptance.
+Private `progress.json` records confirmed source time every 300 simulated seconds; a
+completed source changes that diagnostic to `source_complete` before archive publication.
+
+At second 60 the use case first confirms that advance, then applies `FC1.SP` in kg/h,
+confirms readback/time, and collects the post-change sample. The same sequence applies to
+`TC2.SP` in C at second 120. Those are SDK assignment units; the stored kg/s and K metadata
+remain unchanged. All finite physical values pass through unchanged, including excursions
+outside the synthetic profile's ranges. This prevents an evaluation fixture from imposing
+fabricated physics on an actual solver result.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Validated: Verify request and prepared identities
+    Validated --> OwnedBaseline: Import and confirm restoration
+    OwnedBaseline --> Collecting: Baseline sample at zero
+    Collecting --> Collecting: Confirm step and due input before sample
+    Collecting --> Isolated: All 3600 instants checked
+    Isolated --> Published: Existing manifest-last capture writer
+    Collecting --> Failed: Stall, incoherence, timeout or failed solve
+    Failed --> Retained: Bounded owned stop and private diagnostics
+    Published --> [*]
+    Retained --> [*]
+```
+
+The graph describes application states, so it contains no tool nodes. A failed operation
+has no path to publication. The one-hour fixture fits the 3,600-instant batch bound;
+larger physical streaming is outside this card. The existing capture store remains responsible
+for canonical bytes, row validation and manifest completion (single responsibility).
+
+Finally read `domain/process_source/repeatability.py`. Exact keys/time/status are checked
+before the fixed analog rule. Two solver runs can pass numerical repeatability while having
+different content hashes. Replay instead promises exact values from one chosen accepted
+capture. `capture_evidence.py` keeps elapsed time, throughput, sizes, owned IDs and raw frames
+outside canonical identity. The composition root wires those pieces; tests inject native
+ports and exercise the same orchestration without importing the licensed runtime.
+
 ## 9. Security
 
 The [spec's STRIDE table](spec.md#security-and-threat-model) maps threats to the six smoke
@@ -564,6 +625,32 @@ user ACLs retain the reviewed local experimental boundary. Tests preserve siblin
 bytes and reject untrusted semantic corruption even after its hashes are repaired.
 
 ## 10. How we tested it
+
+Card 05 has two distinct kinds of evidence. `test_aveva_capture.py` checks native
+orchestration, exact grid keys, input order and fixed-tolerance comparisons. Its in-memory
+fake is explicitly identified as nonphysical. `test_aveva_capture_safety.py` tests changed
+prepared files, incomplete metadata, wrong source clocks, forbidden setpoints, failed
+steps and bounded read polling without requiring the vendor runtime. Actual portable
+acceptance regressions must use permitted observations from a completed live pilot.
+
+`integration/test_aveva_capture_live.py` is selected explicitly with trusted SDK/model paths.
+It reruns the current capability proof, closes only its accepted idle owned model, and
+then executes two fresh one-hour pilots. A default skip has no physical acceptance value.
+The first actual capture attempt rejected a solver activity race before publication;
+the remedy polls only busy read checks. The current complete acceptance outcome and paths
+are recorded in [validation](validation.md), rather than inferred from a green portable suite.
+
+The final actual test passed: two fresh one-hour runs produced 36,000 samples each in
+1,537.14 and 1,544.844 seconds. The largest observed value difference was 0.0 under the
+independently fixed protocol. Both captures therefore had the same canonical identity in
+this experiment; the contract still promises numerical tolerance for fresh solver reruns.
+An isolated Linux replay of the first actual archive returned all 36,000 rows and two
+labels with the exact original sample hash and no vendor import. The permitted pilot
+recordings retain real native reads and confirmations; the current-code regression never
+uses a fake trajectory to establish physical acceptance.
+`sdd item verify 005 05` passed all seven criteria and ten deterministic checks in isolated
+Linux on its first full run, with rounded 89% total coverage. Default portable testing
+still skips the two licensed tests; their actual outcomes above come from explicit host runs.
 
 At this checkpoint document consistency, whitespace and strict documentation-site builds
 passed. The full existing Windows suite also ran: 373 tests passed and 22 plant/catalogue
@@ -652,6 +739,14 @@ total suite coverage. Dossier G5 remains pending for cards 05/06.
 
 ## 11. Run it yourself
 
+For the current physical-pilot exercise, open the normal licensed desktop and use the
+explicit live command in the [component guide](../../src/tssource/README.md#confirmed-aveva-capture).
+Inspect each run's `samples.jsonl`, separate labels and completed manifest, then inspect the
+private pair report. Explain why a capture may be usable for exact replay even when a
+second solver run fails the independently fixed numerical comparison. Inspect failure
+diagnostics before attempting a new physical mutation; do not weaken the pilot target or
+change tolerances to make the result pass.
+
 These commands exist now and are safe ways to inspect this checkpoint:
 
 ```bash
@@ -683,6 +778,14 @@ internal reads in the manifest confirm preparation/export and do not represent e
 
 ## 12. Pitfalls and what we would do differently
 
+For physical capture, a successful SDK acknowledgement and a settled solved-time read are
+different observations. The first live attempt demonstrated that activity flags can lag a
+step acknowledgement. Bounded read polling is appropriate for that busy state; retrying the
+step could advance twice. Another pitfall is treating assignment units as stored units:
+15,000 kg/h and the SDK's native kg/s value represent the same physical setpoint but require
+explicit unit handling. Finally, fresh solver repeatability uses the G4 tolerance; exact
+replay is a separate byte-verified content guarantee.
+
 - Counting all simulator variables as sensors overstates instrumentation. Review actual roles.
 - The first XML snapshot count included a table-definition child; corrected inspection found
   two actual Process snapshots, not a ready dynamic baseline.
@@ -710,6 +813,11 @@ internal reads in the manifest confirm preparation/export and do not represent e
   ordered logical rows after canonicalization, preserving native values rather than stringifying them.
 
 ## 13. Questions for the mentee
+
+- Why does `CaptureAveva` need a smaller port than the capability preparation use case?
+- What would go wrong if the sample at second 60 were collected before applying its input?
+- Why can a busy read be polled while an uncertain setpoint assignment must not be repeated?
+- How can two fresh solver runs pass numerical repeatability but have different capture IDs?
 
 1. Why can synthetic success not close the physical feasibility goal?
 2. What is the difference between requesting six hours and having six hours of capture history?

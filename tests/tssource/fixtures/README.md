@@ -1,4 +1,4 @@
-# AVEVA factual probe recordings
+# AVEVA factual physical recordings
 
 These JSON files contain permitted factual results of our licensed G2 capability experiments:
 native channel names/types/units, solver times/status, ten numerical channel values and
@@ -15,6 +15,11 @@ No vendor code, equations, model files, library files or licence material is inc
 - `aveva_observed_runtime.json` retains actual runtime/SDK/assembly/source-library/code
   identities. A portable regression recomputes the physical adapter's code fingerprint;
   changing that code requires fresh live evidence, not a manually substituted checksum.
+- `aveva_observed_pilot.json` retains accepted one-hour pilot contracts, reproduction
+  inputs and separately measured two-run results from 2026-12-04. Each
+  `aveva_observed_pilot_run_N.json` contains that actual run's native read sequence and
+  confirmed inputs, without its local paths or owned session ID. Each file is below one MiB.
+  The recorded regression checks the current capture-code fingerprint before using them.
 
 SDK loading and physical execution remain separately selected live tests. A portable pass
 proves current mapping/check behaviour against these results, not that CI ran the simulator.

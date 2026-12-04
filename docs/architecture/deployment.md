@@ -55,6 +55,10 @@ environment without vendor assets; they add no service or port. Capture runs use
 private output directories, with all answer-bearing files under `truth/process-capture/`.
 Synthetic/replay CLI commands remain card 06 work.
 Do not infer that AVEVA runs inside the Linux container or is available on other machines.
+Card 05's explicit host capture operation uses the same licensed boundary. It creates two
+fresh owned one-hour runs and exports each through the portable capture format. Native model
+copies/frames and numerical comparison reports remain under the host output's private truth
+directory. Neither this operation nor its live tests add a Compose service or proprietary asset.
 The owned-model runtime boundary is recorded in [ADR-0038](decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md).
 
 A dossier that adds a service to `compose.yaml` follows the baseline of
