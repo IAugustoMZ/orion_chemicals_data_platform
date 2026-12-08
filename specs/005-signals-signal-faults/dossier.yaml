@@ -41,26 +41,99 @@ approvals:
     note: Align specification-size wording with ADR-0037; cards and acceptance criteria unchanged.
   G3:
   - member: mentor
-    at: '2026-12-01T11:17:51+00:00'
-    digest: sha256:f8062560ef45f1a5fd3bcaa9e8da3fb6e1a65348703ec1ac7be17d1ceb3f9a90
+    at: '2026-12-08T02:23:13+00:00'
+    digest: sha256:5c7c9bc617949984af040b949a642e6cf1c220e56f570a092fe871efd9250750
     git_identity: Icaro Zelioli <i.augustomz@gmail.com>
-    note: Use existing CLI, explicit end-of-history replay, and one probe on a disposable model copy.
+    note: Explicit capture installation path; workstation-local root verified by fingerprints; retain
+      probe derivation.
   - member: mentee
-    at: '2026-12-01T11:18:06+00:00'
-    digest: sha256:f8062560ef45f1a5fd3bcaa9e8da3fb6e1a65348703ec1ac7be17d1ceb3f9a90
+    at: '2026-12-08T02:23:23+00:00'
+    digest: sha256:5c7c9bc617949984af040b949a642e6cf1c220e56f570a092fe871efd9250750
     git_identity: Icaro Zelioli <i.augustomz@gmail.com>
-    note: Use existing CLI, explicit end-of-history replay, and one probe on a disposable model copy.
+    note: Explicit capture installation path; workstation-local root verified by fingerprints; retain
+      probe derivation.
   G4:
   - member: mentor
-    at: '2026-12-01T12:38:14+00:00'
-    digest: sha256:2c1ceba8f451a75a5ce6c7488132fa46b602c1ba2705ea3f16c8e0dff4460f0d
+    at: '2026-12-08T02:35:25+00:00'
+    digest: sha256:5f1368ca6737cfaeeb4bac010d1d639ff4b41f7cb8f92492e1a5bedd8b3cc283
     git_identity: Icaro Zelioli <i.augustomz@gmail.com>
-    note: Accept simple reference process, documented AVEVA inputs, retained failure artifacts, and focused
-      smoke proof.
+    note: Require explicit capture installation root; verify fingerprints; preserve prepared schema and
+      probe derivation.
   - member: mentee
-    at: '2026-12-01T12:38:23+00:00'
-    digest: sha256:2c1ceba8f451a75a5ce6c7488132fa46b602c1ba2705ea3f16c8e0dff4460f0d
+    at: '2026-12-08T02:35:36+00:00'
+    digest: sha256:5f1368ca6737cfaeeb4bac010d1d639ff4b41f7cb8f92492e1a5bedd8b3cc283
     git_identity: Icaro Zelioli <i.augustomz@gmail.com>
-    note: Accept simple reference process, documented AVEVA inputs, retained failure artifacts, and focused
-      smoke proof.
-verification: null
+    note: Require explicit capture installation root; verify fingerprints; preserve prepared schema and
+      probe derivation.
+verification:
+  at: '2026-12-08T04:10:35+00:00'
+  digest: sha256:791a4dc2f631825187c06686b4114fe16d3648317484f2d7cbd8e1708e14a7b2
+  commit: 1ebf409
+  results:
+  - check: format
+    passed: true
+    summary: 473 files already formatted
+  - check: lint
+    passed: true
+    summary: All checks passed!
+  - check: types
+    passed: true
+    summary: 'Success: no issues found in 178 source files'
+  - check: architecture
+    passed: true
+    summary: "tssource interfaces never touch infrastructure directly (only through the \ncomposition\
+      \ root) KEPT\ntssource domain and application stay free of numpy, pyarrow, typer and \nsubprocess\
+      \ KEPT\n\nContracts: 6 kept, 0 broken."
+  - check: tests
+    passed: true
+    summary: 'tools/sdd/interfaces/cli/app.py                              164     10     32      5    92%   98,
+      207, 224-228, 306, 308, 310, 345, 354
+
+      tools/sdd/interfaces/cli/presenters.py                        46     13     16      4    63%   36,
+      61-67, 76-78, 103, 104->106, 107
+
+      ------------------------------------------------------------------------------------------------------
+
+      TOTAL                                                       6526    554   1482    227    89%
+
+      Required test coverage of 85% reached. Total coverage: 89.05%
+
+      567 passed, 2 skipped in 792.09s (0:13:12)'
+  - check: security
+    passed: true
+    summary: (no output)
+  - check: secrets
+    passed: true
+    summary: (no output)
+  - check: dependencies
+    passed: true
+    summary: 'Name                          Skip Reason
+
+      ----------------------------- -------------------------------
+
+      orion-chemicals-data-platform distribution marked as editable
+
+      No known vulnerabilities found'
+  - check: harness
+    passed: true
+    summary: 'WARNING  gate-stale         specs/003-tssource-skeleton-spike/dossier.yaml  G5 is stale:
+      code changed since the last `sdd verify`
+
+      WARNING  written-ahead      specs/003-tssource-skeleton-spike/release.md  release.md written before
+      G6 passed: review G6 first, then draft G7 (one gate at a time)
+
+      WARNING  gate-stale         specs/004-plant-tag-catalogue/dossier.yaml  G4 is stale: artifacts
+      changed after approval by mentor, mentee; re-approve
+
+      WARNING  written-ahead      specs/004-plant-tag-catalogue/validation.md  validation.md, teaching-guide.md
+      written before G4 passed: review G4 first, then draft G6 (one gate at a time)
+
+      WARNING  written-ahead      specs/004-plant-tag-catalogue/release.md  release.md written before
+      G6 passed: review G6 first, then draft G7 (one gate at a time)
+
+      sdd check: 9 finding(s)'
+  - check: docs-site
+    passed: true
+    summary: "\nFor more info visit \e[1mhttps://github.com/ProperDocs/properdocs/discussions/33\e[0m\
+      \ and \e[1mhttps://properdocs.org/\e[0m\n\n(This warning was initiated by one of the plugins that\
+      \ you depend on.)\n\n----------------------------------------------------------------"

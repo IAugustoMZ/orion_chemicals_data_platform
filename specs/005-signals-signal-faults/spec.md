@@ -219,13 +219,21 @@ may be overwritten, renamed or closed. Never call CloseOpenSimulations in the ad
 |---|---|---|
 | `source probe` | `--backend aveva --model PATH --sdk-root PATH --out FRESH_DIR` | Bounded step/restore on owned copy; report and prepare usable baseline; no portable implicit probe |
 | `source capture` synthetic | `--origin UTC` | backend=synthetic, profile=reference-v1, seed from explicit option then TSSOURCE_SEED then 42; seconds=86400, step-seconds=1; fresh output as described below; reject physical-only arguments |
-| `source capture` physical | `--backend aveva --prepared DIR --sdk-root PATH --origin UTC` | seconds=3600, step-seconds=1; verify private prepared artifacts/baseline; fresh output as described below; reject explicit synthetic seed/profile arguments |
+| `source capture` physical | `--backend aveva --prepared DIR --sdk-root PATH --installation PATH --origin UTC` | seconds=3600, step-seconds=1; verify private prepared artifacts/baseline; fresh output as described below; reject explicit synthetic seed/profile arguments; require explicit installed APS root |
 | `source replay` | `--capture DIR` | start=capture origin, seconds=available remainder, points=all; optional explicit seconds/start/point selection; no backend switch or source write |
 
 An explicit `--out` must name a fresh directory. If capture output is omitted, bootstrap
 creates a unique fresh child under TSSOURCE_OUT or its existing default parent; probe requires
 an explicit destination. SDK/model paths are trusted nonsecret inputs and are never guessed
 on portable runs. `--prepared` is G4's precise form of G3's reviewed model/baseline inputs.
+The physical capture installation root is a trusted invocation input, separate from the SDK
+package root. Never infer it, search for it or persist it in prepared metadata. On another
+authorized workstation, the caller supplies its local root; existing runtime/library
+fingerprints must match the prepared proof before capture. Missing `--installation` is a
+usage error (exit 2); an unusable installation or identity mismatch is a handled failure
+(exit 1). Synthetic/replay reject physical-only arguments. Probe retains its derivation from
+the explicitly selected installed example model's location.
+
 No generic scenario loader or editable command script is introduced; the two pilot inputs
 are a versioned built-in fixture. Later YAML work targets the same typed request boundary.
 
@@ -305,7 +313,7 @@ Data is fictional process/evaluation material. No new credential or network endp
 
 | Threat | Surface | Mitigation | Focused verification |
 |---|---|---|---|
-| Spoofing | Model/SDK/capture identity | Explicit trusted roots, version/content hashes and owned model name | Wrong model/capture identity rejected in source/capture smoke |
+| Spoofing | Model/SDK/installation/capture identity | Explicit trusted roots, version/content hashes and owned model name | Wrong model/capture identity rejected; missing/invalid installation or fingerprint mismatch fails without fallback |
 | Tampering | Model XML, mappings and capture bytes | Reject DTD/entities; validate native schema/units; verify canonical hashes before read | Invalid mapping and modified/truncated archive cases |
 | Repudiation | Experiment changes and attempted remedies | Separate actual input/confirmed-time/provenance and attempt records | Pilot/probe smoke reconciles actual records; no platform-audit claim |
 | Information disclosure | Private truth and errors | Fixed truth destinations, unchanged consumer catalogue, separate label projection, bounded safe errors | Privacy/label projection and unsafe-path cases |
@@ -330,7 +338,7 @@ These test selectors are not source/backend configuration or a new platform serv
 | B03 / RT17 / RT28 | `test_synthetic_source.py` | Noiseless response/gain checks; seeds 17/29/43; 24h chunks/restored state; extra point/order; labels |
 | B04 / RT02 / RT17 / RT28 | `test_process_capture.py` | Round trip, canonical hashes, corruption/unsafe input, wrong cursor and one-hour-history boundary |
 | B05 / RT02 / RT17 / RT28 | `test_aveva_capture.py` plus selected live pilot | Two actual baseline runs; one-hour coherent grid; overlapping labels; stalled/rollback/incoherent read failures |
-| B06 / RT02 / RT28 | `test_process_source_invocation.py` | Portable imports/help/collection/run/replay, explicit unavailable physical path and separate summaries |
+| B06 / RT02 / RT28 | `test_process_source_invocation.py` | Portable imports/help/collection/run/replay, explicit unavailable physical path and separate summaries; missing installation exits 2; unusable installation or mismatched fingerprints exits 1 before capture; portable paths reject physical-only inputs |
 | RT02 verification | Compare declared source contract with actual probe/capture examples | Owner/interface/fields/identity/time/limits/policy/history reconciliation before acceptance |
 | RT17 verification | Periodic, exception and lab examples | Evaluated samples never become a universal arrival denominator |
 | RT28 contribution | Captured counts/coverage/grid/bytes/duration/speed | Measured inputs only; complete capacity spreadsheet/projection proof remains outside 005 |
@@ -351,6 +359,7 @@ do not fabricate proof, ignore markers or change the harness to obtain a green r
 | [0037](../../docs/architecture/decisions/0037-size-execution-specifications-by-complete-contracts.md) | Complete concise contracts rather than a line cap | Proposed | Supersedes former local size constraint |
 | [0038](../../docs/architecture/decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md) | Optional netfx bridge and owned model lifecycle | Proposed | Implements the physical boundary |
 | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) | Canonical private capture and counter-addressed reference draws | Proposed | Implements portable reproduction |
+| [0044](../../docs/architecture/decisions/0044-require-explicit-installation-root-for-physical-capture.md) | Explicit physical capture installation root | Proposed | Refines 0036 |
 
 ADR-0032 remains a future scenario-workflow proposal, not an accepted 005 implementation.
 Promote applicable ADRs only after G4 passes; no human approval record is edited by the agent.

@@ -257,6 +257,8 @@ import-linter contracts cover these modules without configuration changes.
 | `synthetic/state`, `synthetic/identity` | Bounded native numerical history, profile/configuration hashes and separate logical event labels |
 | `application/process_source.py` | Small `ProcessSource` and `CaptureStore` Protocol ports |
 | `application/source_selection.py` | Validate first, construct one supplied factory, preserve adapter failures |
+| `application/run_process_source.py` | Consume selected results, publish completed captures and project safe source summaries |
+| `interfaces/cli/source.py` | Parse source probe/capture/replay options and map usage/runtime failures to exits 2/1 |
 | `capture`, `capture_samples`, `replay_cursor` | Native completed metadata, complete grid/label checks and logical cursor binding |
 | `application/capture.py` | `WriteCapture` and `ReplayCapture` orchestrate the existing native storage port |
 | `infrastructure/process_capture`, `capture_writer`, `capture_reader` | Store facade, fresh publication and full read validation |
@@ -308,9 +310,36 @@ sequenceDiagram
 ```
 
 Factory construction occurs only after validation succeeds. Selection never catches a source
-failure to try another backend. Card 03 wires the portable generator factory; the source CLI
-and additional source adapters remain later cards. Samples retain original scan policies
-even on a dense grid.
+failure to try another backend. Card 06 wires source probe/capture/replay commands through
+bootstrap. `RunProcessSource` consumes or publishes results before projecting safe metadata;
+only the explicit licensed branch calls the AVEVA operations. Samples retain original scan
+policies even on a dense grid.
+
+```mermaid
+sequenceDiagram
+    actor Caller as "Command caller"
+    participant CLI as "Source command"
+    participant Wiring as "Bootstrap"
+    participant Run as "RunProcessSource"
+    participant Adapter as "Selected source"
+    participant Store as "Private capture store"
+    Caller->>CLI: Operation and explicit options
+    CLI->>CLI: Validate typed options and combinations
+    CLI->>Wiring: Construct selected invocation
+    Wiring->>Run: Native request and lazy source factory
+    Run->>Adapter: Execute validated request
+    Adapter-->>Run: Native stream and separate labels
+    opt New capture
+        Run->>Store: Verify and publish completed archive
+    end
+    Run-->>CLI: Consumed counts, identity and actual coverage
+    CLI-->>Caller: Safe JSON or handled diagnostic
+```
+
+Participants are code responsibilities. The diagram describes the shared portable path;
+physical probe and pilot commands call their existing bounded workstation operations directly.
+Only a completed actual licensed operation marks physical acceptance passed. Portable replay,
+including physical-origin data, leaves that outcome `not_run`.
 
 ```mermaid
 erDiagram

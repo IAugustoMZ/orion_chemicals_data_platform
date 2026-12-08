@@ -127,7 +127,7 @@ and the hold-out site. See the [version 1 naming convention](../../docs/architec
 ## Process-source contracts
 
 Card 01 of dossier 005 provides an in-process contract, interface version 1. Card 03 adds
-the portable concrete generator below; source commands remain planned.
+the portable concrete generator below; card 06 exposes source probe/capture/replay commands.
 `resolve_backend(None)` selects `synthetic`;
 `aveva` and `replay` require explicit selection. `SelectProcessSource` validates against a
 declared contract/capabilities before constructing the selected lazy factory. Adapter failures
@@ -137,7 +137,7 @@ propagate; there is no automatic fallback.
 private labels, provenance and explicit native/session/cursor continuation. Application ports
 are `ProcessSource.execute` and `CaptureStore.commit/read`. Bootstrap wires synthetic
 generation and private capture/replay. Contract imports perform no SDK initialization or
-file access. Source commands remain card 06 work.
+file access. The source command examples below use these same operations.
 
 Requests use half-open UTC windows, a positive integer microsecond grid anchored to the logical
 origin, unique source-scoped point IDs and backend-specific inputs. Reference-v1 supports a
@@ -169,8 +169,59 @@ See the [architecture](../../docs/architecture/README.md#34-process-source-contr
 
 ## Portable reference process
 
-Card 03 exposes `bootstrap.build_synthetic_source()` through Python; CLI source commands
-remain card 06 work. Install the ordinary `tssource` Poetry group. No optional vendor group,
+### Source command workflow
+
+Generate a fresh private capture and replay its available history with the existing CLI:
+
+```bash
+poetry run tssource source capture --origin 2026-01-01T00:00:00Z --seed 17 --out data/ts_source/example-day
+poetry run tssource source replay --capture data/ts_source/example-day/truth/process-capture
+```
+
+Capture defaults to synthetic, reference-v1, 86,400 seconds and a one-second grid. Seed
+precedence is explicit `--seed`, then `TSSOURCE_SEED`, then 42. An omitted `--out` selects
+a unique child under `TSSOURCE_OUT` (default `data/ts_source`). Explicit output must be fresh.
+Replay accepts a run root or its `truth/process-capture` folder, optional UTC `--start`,
+positive `--seconds`, and repeated `--point ID`. Its source is read-only.
+
+Both commands return JSON metadata: operation/status, requested/effective/original backend,
+profile/model and content identities, seed/versions, counts, requested/actual coverage and
+private paths. Sample rows and process-label payloads are not printed. A request beyond
+available history returns `end_of_history` and exit 0. Invalid typed options return exit 2;
+unavailable/failed/incomplete operations and corrupt captures return exit 1.
+
+Run the portable commands in the existing Compose service after building its image:
+
+```bash
+docker compose build tssource
+docker compose run --rm tssource source capture --origin 2026-01-01T00:00:00Z --seed 17 --out /data/ts_source/example-day
+docker compose run --rm tssource source replay --capture /data/ts_source/example-day
+```
+
+On the licensed Windows host, explicitly select the trusted SDK package and installed model:
+
+```powershell
+poetry run tssource source probe --backend aveva --model INSTALLED_G2_SIMX --sdk-root SDK_PACKAGE_PARENT --out FRESH_PROOF_DIR
+poetry run tssource source capture --backend aveva --prepared FRESH_PROOF_DIR --sdk-root SDK_PACKAGE_PARENT --installation INSTALLED_APS_ROOT --origin 2026-01-01T00:00:00Z --out FRESH_PILOT_DIR
+```
+
+Probe derives the APS root from the explicitly selected installed example model. Capture
+requires `--installation`; its runtime/library fingerprints must match the prepared proof.
+The local installation path is never added to prepared metadata. Physical capture runs the
+existing two one-hour pilots and reports each run plus the measured comparison.
+The top-level capture identity, counts and history describe `run-1`; the `runs` array gives
+both capture identities and their separate measurements. Physical capture rejects
+explicit seed/profile and durations other than 3,600 seconds. Synthetic/replay reject
+physical-only options. Failed physical requests require a new explicit request to choose
+another backend.
+
+The `acceptance` summary has separate `portable` and `licensed_physical` outcomes. Portable
+capture/replay reports physical `not_run`, including replay of a physical-origin archive.
+Only a newly completed real probe/pilot reports licensed physical acceptance. Default test
+skips and recorded regressions do not establish a fresh physical run.
+
+Card 03 exposes `bootstrap.build_synthetic_source()` through Python, and card 06 supplies the
+source CLI. Install the ordinary `tssource` Poetry group. No optional vendor group,
 model, host connection or accepted capture is needed. Run the acceptance checks with:
 
 ```bash
@@ -300,7 +351,7 @@ poetry run pytest tests/tssource/test_process_capture.py --no-cov -q
 
 See [ADR-0042](../../docs/architecture/decisions/0042-verify-captures-before-streaming-replay.md)
 and the [module map](../../docs/architecture/README.md#342-private-capture-and-replay).
-The licensed one-hour physical pilot and source CLI remain cards 05 and 06.
+The licensed one-hour physical pilot is described below; the source workflow above exposes it.
 
 ## Confirmed AVEVA capture
 
@@ -334,13 +385,13 @@ The current-code test passed on 2026-12-04: both runs produced 36,000 samples in
 1,800 seconds each, with a maximum observed value difference of 0.0. Exact replay of the
 first actual capture also passed in isolated Linux without any vendor import. These are
 results for the declared G2 fixture, not general industrial-capacity or solver guarantees.
-Source CLI commands remain card 06 work. The external Windows/Compose boundary is unchanged.
+The source commands above expose this operation on the licensed Windows host.
 [Capture decision](../../docs/architecture/decisions/0043-confirm-physical-capture-before-publication.md)
 
 ## Optional AVEVA capability proof
 
 Card 02 provides `bootstrap.run_aveva_probe` and an explicitly selected licensed integration
-test. The full source CLI belongs to card 06. Portable imports and normal CI do not load .NET
+test. Card 06 exposes it through `source probe`. Portable imports and normal CI do not load .NET
 or require the proprietary SDK. Install the optional Windows dependency through Poetry:
 
 ```powershell
@@ -395,4 +446,5 @@ an output directory exists, stops only owned work when needed and never switches
 
 The observed snapshot naming remedy is explained in
 [ADR-0040](../../docs/architecture/decisions/0040-verify-durable-owned-dynamic-baselines.md).
-A one-hour physical pilot with overlapping inputs and exact replay remain separate work.
+The one-hour physical pilot with overlapping inputs and exact replay has separate acceptance
+evidence, described above.

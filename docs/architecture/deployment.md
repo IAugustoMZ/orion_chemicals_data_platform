@@ -53,13 +53,19 @@ outside images; current live setup is documented in the
 Cards 03/04's synthetic and capture/replay Python factories use the existing portable Poetry
 environment without vendor assets; they add no service or port. Capture runs use fresh
 private output directories, with all answer-bearing files under `truth/process-capture/`.
-Synthetic/replay CLI commands remain card 06 work.
+Card 06 exposes synthetic capture and replay through the existing CLI and Compose service.
 Do not infer that AVEVA runs inside the Linux container or is available on other machines.
 Card 05's explicit host capture operation uses the same licensed boundary. It creates two
 fresh owned one-hour runs and exports each through the portable capture format. Native model
 copies/frames and numerical comparison reports remain under the host output's private truth
 directory. Neither this operation nor its live tests add a Compose service or proprietary asset.
 The owned-model runtime boundary is recorded in [ADR-0038](decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md).
+
+Card 06 exposes `tssource source capture` and `source replay` in the existing Compose service.
+The writable `/data/ts_source` bind holds fresh private captures. Replay reads verified archives
+without vendor dependencies. `source probe` and `source capture --backend aveva` run on the
+licensed Windows host; physical capture receives the installed APS root through the explicit
+`--installation` argument. No additional service, port or proprietary image asset is required.
 
 A dossier that adds a service to `compose.yaml` follows the baseline of
 [security.md](../../harness/security.md) and documents it here, in the same change:

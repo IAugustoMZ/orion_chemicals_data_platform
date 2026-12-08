@@ -25,7 +25,7 @@ G4 and belongs to both reviewers for the current card text.
 | 3 / 03 | Add noiseless response and seeded chunk/state smoke; implement the frozen ten-channel profile, counter draws, pure recurrence/history and separate labels; run the 24-hour fixed-seed comparisons without vendor assets | B03 |
 | 4 / 04 | Add capture/replay round trip and representative integrity/path/cursor cases; implement streaming private canonical store and verified manifest publication; prove exact replay and honest history end | B04 |
 | 5 / 05 | Add recorded physical-pilot and stalled/incoherent-step cases; implement confirmed one-second capture, two concurrent inputs, private diagnostics and two real baseline runs | B05 |
-| 6 / 06 | Add portable command smoke/unavailable-AVEVA case; wire the approved source commands lazily and separate physical/portable acceptance summaries; verify normal container operation | B06 |
+| 6 / 06 | Add portable command smoke/unavailable-AVEVA and explicit installation-root validation; wire the approved source commands lazily and separate physical/portable acceptance summaries; verify normal container operation | B06 |
 
 Use `poetry run pytest` for the current focused files, then the existing deterministic suite
 and `poetry run sdd item verify 005 NN`. Stop after three consecutive failed verifications

@@ -58,7 +58,8 @@ Card 04 adds private canonical capture and exact replay through Python factories
 integrity checks and honest available history. Card 05 adds physical capture, with two actual
 one-hour licensed runs passing the frozen repeatability protocol. Detailed acceptance results
 are tracked separately in the dossier validation log.
-Source commands remain pending. See the
+Card 06 exposes `tssource source probe|capture|replay` with explicit backend outcomes and
+safe JSON summaries. Start with the [source command workflow](src/tssource/README.md#source-command-workflow) or the
 [AVEVA setup and live proof](src/tssource/README.md#optional-aveva-capability-proof).
 
 | If you are… | Start with | Then |
