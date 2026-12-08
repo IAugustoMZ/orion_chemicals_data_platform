@@ -19,10 +19,10 @@
 - [x] T12 · Update data-model/README/teaching explanations, run deterministic/item verification and deliver card 04 PR. *(SPEC-005-B04; plan step 4)*
 - [x] T13 · Add recorded pilot and representative stalled/rollback/incoherent-step checks; prepare separate actual repeatability test. *(SPEC-005-B05; plan step 5; card 05)*
 - [x] T14 · Implement confirmed physical capture and two input changes; run the one-hour pilot twice from the verified baseline with frozen tolerances. *(SPEC-005-B05; plan step 5; card 05)*
-- [ ] T15 · Preserve actual measurement/trace evidence, update physical protocol/teaching docs, verify and deliver card 05 PR without substituting fallback output. *(SPEC-005-B05; plan step 5)*
-- [ ] T16 · Add portable CLI/end-to-end smoke and explicit unavailable-physical outcome checks. *(SPEC-005-B06; plan step 6; card 06)*
-- [ ] T17 · Implement source commands, lazy factories, safe summaries and separate portable/live acceptance outcomes; verify portable Compose invocation. *(SPEC-005-B06; plan step 6; card 06)*
-- [ ] T18 · Complete same-card architecture/root/component/teaching documentation, sync, verify and deliver card 06 PR. *(SPEC-005-B06; plan step 6)*
+- [x] T15 · Preserve actual measurement/trace evidence, update physical protocol/teaching docs, verify and deliver card 05 PR without substituting fallback output. *(SPEC-005-B05; plan step 5)*
+- [x] T16 · Add portable CLI/end-to-end smoke, explicit installation-root validation and unavailable-physical outcome checks. *(SPEC-005-B06; plan step 6; card 06)*
+- [x] T17 · Implement source commands, lazy factories, safe summaries and separate portable/live acceptance outcomes; pass the installation root explicitly without persisting it; verify portable Compose invocation. *(SPEC-005-B06; plan step 6; card 06)*
+- [x] T18 · Complete same-card architecture/root/component/teaching documentation, sync, verify and deliver card 06 PR. *(SPEC-005-B06; plan step 6)*
 
 ## Loop limits
 

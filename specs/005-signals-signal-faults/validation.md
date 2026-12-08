@@ -7,6 +7,13 @@
 
 ## Verification (G5)
 
+The card 06 delivery candidate passed all ten checks through `poetry run sdd verify 005`
+in Linux with Python 3.11 and Poetry 2.3.4. The suite reports 567 passed, two explicitly
+skipped licensed tests, and 89.05% total coverage (85% required). Card 06 is verified.
+The dossier's G5 gate remains **pending until card 06 is merged**, as reported by
+`sdd status 005`; a successful deterministic run does not replace that prerequisite.
+Existing actual card 02/05 licensed evidence remains separate from this portable run.
+
 The dossier's G5 is pending; `sdd verify 005` has not been run for the complete six-card build.
 Card 01 passed `poetry run sdd item verify 005 01` in Linux: all ten checks passed and
 the harness recorded the card as verified. Total test coverage is 94% (85% required).
@@ -373,6 +380,39 @@ The separate `poetry run mypy --platform linux` diagnostic passed for 112 files.
 not replace the failed Windows check. Formatting/lint, metadata, architecture, sync and
 dossier hooks passed. The detect-secrets hook was rerun after the validation-log edit and
 passed with no baseline change. The full Windows pre-commit result remains non-success.
+
+Card 06 build checkpoint, 2026-12-08: G3/G4 and the current card text were approved by
+mentor and mentee before implementation. The initial focused invocation group passed
+15 tests, including the full 864,000-sample day, in 457.09 seconds on Windows. Additional
+failure-forwarding, defaults and usage cases passed in focused runs. Linux-target strict
+typing and all six import contracts passed. Compose capture/replay returned 600 original
+samples with matching content identity and honest end-of-history for a six-hour request.
+The runtime image contains no pythonnet, clr or simcentralconnect package.
+
+Initial `sdd item verify 005 06` in the Linux Poetry container passed the marked acceptance
+stage, formatting, lint, typing and architecture, but the full coverage test check exceeded
+its 900-second harness limit. Security, secrets and dependency audit passed afterward.
+This is the first failed verification attempt; it does not establish G5. The full-day test
+was revised to compare every original value/policy directly with stored JSON rows and labels,
+removing two redundant full-archive decoding passes. CLI replay still validates and consumes
+all returned data. The declared 24-hour duration and 864,000-sample acceptance are retained.
+The second `sdd item verify 005 06` completed successfully: all six acceptance criteria
+and all ten deterministic checks passed, including the revised full-day coverage test.
+Subsequent focused checks also passed for explicit replay selection/start and normalization
+of missing prepared-metadata fields into a handled CLI error. A preliminary dossier G5 run
+was interrupted when the shared backend resolver integration was finalized; a fresh run
+then passed all ten checks on the frozen delivery code. It reports 567 passed, two skipped
+licensed tests and 89.05% coverage in 792.09 seconds for the test check. `sdd status 005`
+keeps overall G5 pending until the verified card 06 is merged. The final Compose image also
+replayed the 600-sample smoke capture with unchanged identity and explicit end-of-history.
+
+The first normal commit-hook run passed 566 tests and skipped the two licensed tests, but
+failed one existing infrastructure test: commit-level `git -c user.name/user.email` settings
+propagated into its temporary repository and replaced the fixture's expected identity.
+Configured the author normally in the temporary container's global Git configuration so
+repository-local fixture identities take precedence. The isolated failing test then passed.
+The commit retry runs the complete unchanged hook set without per-command identity overrides;
+no test, guard or gate is skipped.
 
 ## Review notes (optional)
 

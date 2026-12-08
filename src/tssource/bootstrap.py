@@ -152,6 +152,197 @@ def build_capture_replay(capture: Path) -> ReplayCapture:
     return ReplayCapture(PrivateCaptureStore(capture))
 
 
+def run_source_capture(
+    origin: datetime,
+    seconds: int,
+    seed: int | None,
+    profile: str | None,
+    output: Path | None,
+) -> dict[str, object]:
+    """Wire portable capture with an explicit native request and a fresh private destination."""
+    from tssource.application.run_process_source import InvocationUsageError, RunProcessSource
+    from tssource.application.source_selection import SelectProcessSource
+    from tssource.application.synthetic_source import CAPABILITIES
+    from tssource.domain.errors import TssourceError
+    from tssource.domain.process_source.contract import SourceContract
+    from tssource.domain.process_source.inputs import SyntheticInputs
+    from tssource.domain.process_source.model import BackendKind
+    from tssource.domain.process_source.request import SourceRequest
+    from tssource.domain.process_source.synthetic.profile import CHANNELS, SOURCE_ID
+    from tssource.domain.process_source.time import ElapsedUnit, TimeBasis, TimeWindow
+
+    try:
+        settings = build_settings()
+        inputs = SyntheticInputs(
+            settings.seed if seed is None else seed, profile or "reference-v1"
+        )
+        end = origin + timedelta(seconds=seconds)
+    except (TssourceError, OverflowError) as error:
+        raise InvocationUsageError("invalid generation inputs or settings") from error
+    points = tuple(channel.point for channel in CHANNELS)
+    request = SourceRequest(
+        BackendKind.SYNTHETIC,
+        origin,
+        end,
+        TimeWindow(origin, end),
+        1_000_000,
+        tuple(p.id for p in points),
+        inputs,
+    )
+    contract = SourceContract(SOURCE_ID, points, TimeBasis(origin, ElapsedUnit.SECONDS))
+    destination = fresh_source_output(output)
+    operation = RunProcessSource(
+        SelectProcessSource({BackendKind.SYNTHETIC: build_synthetic_source})
+    )
+    summary = operation.execute(request, contract, CAPABILITIES, build_capture_writer(destination))
+    summary["operation"] = "capture"
+    summary["capture_path"] = str(destination / "truth/process-capture")
+    return summary
+
+
+def fresh_source_output(output: Path | None) -> Path:
+    """Choose a fresh child of the configured parent without precreating a capture directory."""
+    import uuid
+
+    return (
+        output
+        if output is not None
+        else build_settings().output_folder / ("source-" + uuid.uuid4().hex)
+    )
+
+
+def run_source_probe(sdk_root: Path, model: Path, output: Path) -> dict[str, object]:
+    """Derive the installed example root only from the explicitly selected model path."""
+    from tssource.domain.process_source.errors import SourceError
+    from tssource.infrastructure.aveva.prepared_capture import load_prepared
+
+    model = model.absolute()
+    if len(model.parents) < 4:
+        raise SourceError("model must belong to the installed example tree")
+    installation = model.parents[3]
+    if not (installation / "Scripting/DotNetFwk/SimCentral.Client.Auto.dll").is_file():
+        raise SourceError("selected installed example tree has no matching APS runtime")
+    result = run_aveva_probe(sdk_root, installation, model, output)
+    prepared = load_prepared(output)
+    return {
+        "operation": "probe",
+        "status": "complete",
+        "requested_backend": "aveva",
+        "effective_backend": "aveva",
+        "prepared_sha256": result.prepared_sha256,
+        "prepared_path": str(output),
+        "model_id": "g2-deethanizer",
+        "model_hash": prepared.metadata["model_sha256"],
+        "mapping_hash": prepared.metadata["mapping_sha256"],
+        "baseline_id": "orion-initial",
+        "baseline_hash": prepared.metadata["baseline_sha256"],
+        "point_count": len(prepared.points),
+        "runtime": prepared.metadata["runtime"],
+        "physical_acceptance": "passed",
+        "acceptance": {"portable": "not_run", "licensed_physical": "passed"},
+    }
+
+
+def run_source_physical_capture(
+    sdk_root: Path,
+    installation: Path,
+    prepared: Path,
+    output: Path | None,
+    origin: datetime,
+) -> dict[str, object]:
+    """Select licensed capture explicitly and project measured results without native rows."""
+    destination = fresh_source_output(output)
+    report = run_aveva_capture(sdk_root, installation, prepared, destination, origin)
+    from dataclasses import asdict
+
+    from tssource.infrastructure.capture_reader import read_manifest
+
+    metadata, reference, _ = read_manifest(destination / "run-1")
+    return {
+        **asdict(metadata.provenance),
+        **report,
+        "operation": "capture",
+        "requested_backend": "aveva",
+        "effective_backend": "aveva",
+        "origin_backend": "aveva",
+        "capture_id": reference.capture_id,
+        "point_count": len(metadata.request.point_ids),
+        "sample_count": metadata.sample_count,
+        "label_count": metadata.label_count,
+        "requested_history": {
+            "start": metadata.request.window.start.isoformat(),
+            "end": metadata.request.window.end.isoformat(),
+        },
+        "actual_history": {
+            "start": metadata.actual.start.isoformat(),
+            "end": metadata.actual.end.isoformat(),
+        },
+        "capture_path": str(destination / "run-1/truth/process-capture"),
+        "acceptance": {"portable": "not_run", "licensed_physical": "passed"},
+        "report_path": str(destination / "truth/aveva-pilot/report.json"),
+    }
+
+
+def run_source_replay(
+    capture: Path,
+    start: datetime | None,
+    seconds: int | None,
+    points: tuple[str, ...],
+) -> dict[str, object]:
+    """Read a bounded manifest, validate the complete archive, and consume only actual history."""
+    from dataclasses import replace
+
+    from tssource.application.run_process_source import InvocationUsageError, RunProcessSource
+    from tssource.application.source_selection import SelectProcessSource
+    from tssource.domain.process_source.capabilities import SourceCapabilities
+    from tssource.domain.process_source.contract import HistoryKind, SourceLimits
+    from tssource.domain.process_source.errors import SourceError
+    from tssource.domain.process_source.inputs import ReplayInputs
+    from tssource.domain.process_source.model import BackendKind, ContinuationKind, SourceOperation
+    from tssource.domain.process_source.request import SourceRequest
+    from tssource.domain.process_source.time import TimeWindow
+    from tssource.infrastructure.capture_reader import read_manifest
+
+    root = (
+        capture.parent.parent
+        if capture.name == "process-capture" and capture.parent.name == "truth"
+        else capture
+    )
+    metadata, reference, _ = read_manifest(root)
+    origin = metadata.request.origin
+    beginning = metadata.actual.start if start is None else start
+    try:
+        end = metadata.actual.end if seconds is None else beginning + timedelta(seconds=seconds)
+        request = SourceRequest(
+            BackendKind.REPLAY,
+            origin,
+            max(end, metadata.request.experiment_end),
+            TimeWindow(beginning, end),
+            metadata.request.grid_us,
+            points or metadata.request.point_ids,
+            ReplayInputs(reference.capture_id),
+            SourceOperation.REPLAY,
+        )
+    except (SourceError, OverflowError) as error:
+        raise InvocationUsageError("invalid replay bounds or selection") from error
+    contract = replace(
+        metadata.contract,
+        points=tuple(p for p in metadata.contract.points if p.id in metadata.request.point_ids),
+        limits=SourceLimits(),
+        history_kind=HistoryKind.RECORDED,
+        available_history=metadata.actual,
+    )
+    capabilities = SourceCapabilities(
+        BackendKind.REPLAY, (SourceOperation.REPLAY,), (request.grid_us,), ContinuationKind.CURSOR
+    )
+    operation = RunProcessSource(
+        SelectProcessSource({BackendKind.REPLAY: lambda: build_capture_replay(root)})
+    )
+    summary = operation.execute(request, contract, capabilities)
+    summary["capture_path"] = str(root / "truth/process-capture")
+    return summary
+
+
 def run_aveva_probe(
     sdk_root: Path, installation: Path, model: Path, output: Path
 ) -> AvevaProbeResult:

@@ -71,7 +71,7 @@ items:
     pull_request: ''
     merged_at: '2026-12-04T17:59:13+00:00'
   '05':
-    state: verified
+    state: merged
     approvals:
     - member: mentor
       at: '2026-12-04T18:03:40+00:00'
@@ -84,6 +84,23 @@ items:
       git_identity: Icaro Zelioli <i.augustomz@gmail.com>
       note: ''
     branch: feat/005-05-confirmed-aveva-capture-with-concurrent
+    commit: 71a54fbbef542eda2080d0e2fc42290c678ccadc
+    pull_request: ''
+    merged_at: '2026-12-08T01:57:34+00:00'
+  '06':
+    state: verified
+    approvals:
+    - member: mentor
+      at: '2026-12-08T02:05:12+00:00'
+      digest: sha256:4cc1343cc50b50c4312a9a7108a6c1f09a80209d2f7064d07513897a5a671c5c
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-08T02:05:23+00:00'
+      digest: sha256:4cc1343cc50b50c4312a9a7108a6c1f09a80209d2f7064d07513897a5a671c5c
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: feat/005-06-portable-invocation-explicit-failures
     commit: ''
     pull_request: ''
     merged_at: null

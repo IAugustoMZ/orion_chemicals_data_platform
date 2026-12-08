@@ -3,7 +3,7 @@
 > Cards 01-05 implementation checkpoint after G4. Native contracts, the optional licensed
 > capability probe, portable seeded generator and private capture/replay now exist.
 > Card 05 implements full-hour physical capture; its live numerical evidence is reported
-> separately in validation.md. Source commands remain card 06 work.
+> separately in validation.md. Card 06 exposes the source operations through the existing CLI.
 > Each later card updates this guide against its actual code and evidence before its PR;
 > the complete implemented guide is reviewed at G6.
 
@@ -36,8 +36,8 @@ these fixtures completes platform completeness scoring or the full capacity spre
 ## 3. Architecture before and after
 
 The pre-dossier implementation builds plant/catalogue metadata and offers benchmark load.
-Card 03 now supplies a portable process-source renderer through Python; source commands
-remain planned. Card 01 adds the native domain and
+Card 03 supplies a portable process-source renderer through Python; card 06 supplies source
+commands. Card 01 adds the native domain and
 application selection boundary described in the [module map](../../docs/architecture/README.md#34-process-source-contracts).
 
 ```mermaid
@@ -51,7 +51,7 @@ The approved target adds a source boundary with portable and physical adapters.
 
 ```mermaid
 flowchart LR
-    C["Planned source commands"] --> U["Native source operations"]
+    C["Source commands"] --> U["Native source operations"]
     S["Seeded reference process"] --> U
     A["<img src='https://cdn.simpleicons.org/python/3776AB' width='28' height='28'/><br/>Python SDK adapter"] --> U
     A --> V["<img src='https://www.aveva.com/content/dam/aveva/images/logos/aveva/header-logo.svg' width='64' height='28'/><br/>AVEVA<br/>owned external model"]
@@ -70,6 +70,7 @@ boundary makes accepted values reusable without rerunning that application.
 | Deliverable boundaries | Source now, faults and YAML/MCP later | One combined dossier was too broad | [0033](../../docs/architecture/decisions/0033-separate-signals-faults-and-scenario-evidence.md) |
 | Portable generation | Synthetic default plus optional physical and replay | Replay alone cannot generate a new experiment | [0035](../../docs/architecture/decisions/0035-support-portable-generation-and-explicit-backend-selection.md) |
 | Human invocation | Existing CLI over callable operations | Another script/web service adds entry points without proving physics | [0036](../../docs/architecture/decisions/0036-expose-source-operations-through-local-commands.md) |
+| Physical installation selection | Capture receives an explicit installation root and verifies runtime/library fingerprints | Persisting the path binds prepared evidence to a workstation layout | [0044](../../docs/architecture/decisions/0044-require-explicit-installation-root-for-physical-capture.md) |
 | Specification size | Concise complete contracts by card | A fixed line cap conflicted with the required template | [0037](../../docs/architecture/decisions/0037-size-execution-specifications-by-complete-contracts.md) |
 | SDK integration | Optional local netfx adapter with owned model copies | Vendored/global dependencies break portability/governance | [0038](../../docs/architecture/decisions/0038-isolate-the-local-aveva-sdk-and-runtime.md) |
 | Reproduction | Canonical capture/manifest and counter-addressed synthetic innovations | Solver reruns and opaque RNG snapshots cannot promise the same replay contract | [0039](../../docs/architecture/decisions/0039-preserve-process-captures-with-verified-manifests.md) |
@@ -263,7 +264,7 @@ The preparation session is closed only after preserving its export. A new unique
 identity prevents overwriting the original or another simulation. See ADR-0040 above.
 
 The implemented storage path validates native values before publishing a completed capture.
-Source CLI commands and the longer physical source remain planned.
+Cards 05/06 expose the longer physical pilot and source CLI, described below.
 
 ```mermaid
 sequenceDiagram
@@ -380,7 +381,7 @@ information; replay returns a recorded-history contract and preserves generation
 Start with existing code, which explains the conventions before the new modules arrive:
 
 1. [CLI](../../src/tssource/interfaces/cli/app.py): parses existing commands and maps handled
-   failures to exit 1. Source commands are not present yet.
+   failures to exit 1. Its `source` group delegates typed source options to `interfaces/cli/source.py`.
 2. [Bootstrap](../../src/tssource/bootstrap.py): owns adapter construction and environment access.
 3. [Plant operation](../../src/tssource/application/plant.py): shows a small Protocol boundary.
 4. [Plant model](../../src/tssource/domain/plant/model.py): defines policies and nullable intervals.
@@ -605,6 +606,80 @@ different content hashes. Replay instead promises exact values from one chosen a
 capture. `capture_evidence.py` keeps elapsed time, throughput, sizes, owned IDs and raw frames
 outside canonical identity. The composition root wires those pieces; tests inject native
 ports and exercise the same orchestration without importing the licensed runtime.
+
+### Card 06: invocation without hidden source changes
+
+Read `interfaces/cli/source.py`, then the `run_source_*` functions in `bootstrap.py`, then
+`application/run_process_source.py`. The CLI owns option spelling and usage exits. Bootstrap
+owns environment defaults, fresh output selection, filesystem adapters and lazy source
+factories. `RunProcessSource` owns validated execution and completed publication. The domain
+objects continue to enforce UTC bounds, supported grids, limits, identity and native types.
+
+```mermaid
+classDiagram
+    class RunProcessSource {
+        execute(request, contract, capabilities, writer)
+    }
+    class SelectProcessSource {
+        execute(request, contract, capabilities)
+    }
+    class WriteCapture {
+        execute(result)
+    }
+    class SourceResult {
+        samples
+        labels
+        provenance
+        actual
+    }
+    RunProcessSource --> SelectProcessSource : selects one factory
+    RunProcessSource --> WriteCapture : optionally publishes
+    SelectProcessSource --> SourceResult : returns
+```
+
+The selector is the existing Strategy boundary. Its factory registry receives only the chosen
+portable backend for these commands. `RunProcessSource` neither imports filesystem code nor
+loads a vendor runtime. This preserves dependency inversion and keeps the three
+responsibilities small: parse, compose, execute. No second backend is attempted after failure.
+The physical command uses the existing owned probe or two-run pilot directly because their
+bounded lifecycle and acceptance checks already exist.
+
+For a new capture, `WriteCapture` consumes and validates the complete sample stream before
+returning its canonical content reference. For replay, the operation consumes every returned
+sample and verifies the observed count. A lazy I/O error therefore reaches the CLI before a
+success summary. A short replay reports actual history and `end_of_history`; exit 0 describes
+that completed available-history operation. `InvocationUsageError` distinguishes invalid
+caller requests from failures of accepted operations: the CLI maps it to usage exit 2.
+
+The summary explicitly selects metadata fields. It never serializes `SourceResult` wholesale,
+which would include the private label tuple. Clean rows continue to use the existing value-only
+projection; labels stay in `process-labels.jsonl`. Numerical identity excludes output paths and
+execution duration. The separate `acceptance` fields describe checks actually run by the
+current invocation. A portable replay of AVEVA history leaves licensed physical acceptance
+`not_run`; a default skipped live test cannot change it to passed.
+
+Capture uses `--installation` only on the physical branch. The selected SDK package and APS
+installation roots identify different assets. Prepared hashes bind the proof to the required
+runtime/library contents, so a relocated installation must still match. The caller supplies
+the local path each time. This avoids embedding an obsolete workstation path in the proof.
+
+`test_process_source_invocation.py` drives the real CLI and real capture files. It checks
+every original day-long sample, label and policy against the completed archive, consumes
+replay, and reconciles counts/history/content identity. Generator channels are compared in
+canonical point-ID order within each instant because archive publication sorts them.
+A fresh interpreter guards vendor imports during command help and ordinary test collection;
+the full-day portable path rejects any physical adapter import. Injected physical failures
+test forwarding and exit behavior and are expressly not licensed execution evidence.
+
+To inspect the feature yourself, run the source command workflow in the component README.
+Repeat a capture with an omitted output path: each attempt receives a fresh directory while
+identical logical content retains the same identity. Then replay past the stored end and
+compare requested versus actual history. Try omitting physical `--installation` and observe
+usage exit 2 before any physical work can start.
+
+Questions to consider: Why must a lazy stream be consumed before reporting success? Why can
+two directories contain the same content hash? Which outcome should a physical-origin replay
+report for a fresh licensed check? Where would automatic fallback corrupt the provenance?
 
 ## 9. Security
 

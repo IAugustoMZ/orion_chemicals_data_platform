@@ -24,6 +24,7 @@ from tssource.bootstrap import (
 from tssource.domain.benchmark import Format
 from tssource.domain.errors import TssourceError
 from tssource.domain.time.resolution import TimeRangeError
+from tssource.interfaces.cli.source import app as source_app
 
 app = typer.Typer(
     help=(
@@ -41,6 +42,7 @@ catalog_app = typer.Typer(
     help="Export the tag catalogue and private reference.", no_args_is_help=True
 )
 app.add_typer(catalog_app, name="catalog")
+app.add_typer(source_app, name="source")
 
 BuildSeed = Annotated[int | None, typer.Option(min=0, help="Seed (default TSSOURCE_SEED).")]
 BuildOutput = Annotated[Path | None, typer.Option(help="Output directory (default TSSOURCE_OUT).")]

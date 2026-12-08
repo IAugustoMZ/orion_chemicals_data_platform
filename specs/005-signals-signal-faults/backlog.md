@@ -432,28 +432,38 @@ reducing test detail does not remove either deliverable or the real live proof.
 - **Serves:** RT02, RT17, RT28.
 - **Size:** M.
 - **Depends on:** 03, 04; physical success evidence comes from 05 when available.
-- **Context:** Users need to select a source without becoming dependent on this workstation.
-  A failed physical request must not turn into synthetic success, and green portable CI must
-  not be presented as a successful AVEVA integration test.
+- **Context:** The domain already defines `BackendKind`, typed source requests/results,
+  `SelectProcessSource`, bounded synthetic generation, explicit AVEVA capture and exact replay.
+  The `tssource` CLI currently exposes plant/catalogue/benchmark commands and leaves `run`
+  unimplemented; the source operations are not yet reachable through the approved interface.
+  Users need to invoke those operations without coupling portable use to the licensed workstation.
+  A failed physical request must stay failed, and portable CI evidence must remain distinct from
+  evidence of a newly executed AVEVA integration.
 - **What:** Thin Python invocation of the approved source operations, separate portable/live
   acceptance summaries and an end-to-end portability check with honest provenance.
 - **How:**
-  1. Extend `bootstrap.py` with explicit factories; defer all vendor imports to the AVEVA
-     factory. Propose `application/run_process_source.py` (`RunProcessSource`) for common
-     validation and result orchestration. Synthetic/replay do not probe installed AVEVA.
-  2. G3 selects the concrete thin CLI/script interaction; G4 freezes flags and error mapping.
-     If extending `interfaces/cli/app.py`, reuse existing success/usage/handled-error
-     conventions; benchmark-only exit 3 does not apply. YAML and MCP are still excluded.
-  3. Return requested/effective backend and profile/model or capture identity in result
-     summaries. On missing/unusable AVEVA, report an explicit unavailable/failed result
-     suggesting a new synthetic/replay request, never invoke it automatically.
+  1. Reuse `resolve_backend` and `SelectProcessSource` for explicit backend selection and
+     pre-factory request validation. Add the common invocation orchestration in
+     `application/run_process_source.py` and wire lazy backend factories in `bootstrap.py`;
+     vendor imports stay inside the AVEVA factory. Synthetic and replay operations do not
+     probe the host or load the vendor runtime.
+  2. Implement the approved thin `tssource source probe|capture|replay` commands in
+     `interfaces/cli/app.py`, with the exact inputs and defaults in SPEC-005-B06. Preserve
+     existing CLI conventions; map usage errors to exit 2 and unavailable/failed/incomplete
+     operations to exit 1. Benchmark-only exit 3 does not apply. YAML and MCP remain excluded.
+  3. Return the specified safe JSON summary: operation/status, requested and effective backend,
+     profile/model or capture identity, replay's original backend/hash, counts, requested and
+     actual coverage, and private result paths. Do not dump samples or labels by default.
+     Missing or unusable AVEVA must be an explicit non-success with an action to start a new
+     synthetic/replay request; never invoke either backend automatically.
   4. Verify imports, command help, normal test collection, 24-hour synthetic generation and
-     replay in the supported normal Poetry/Compose environment without vendor packages,
-     installation, models or a connection to the licensed machine. Keep portable fixtures
-     original or permitted for redistribution; do not add proprietary assets to CI/images.
-  5. Reconcile source contract, values, labels, counts/policies and measured fixture inputs.
-     Test that samples never include process-label payloads. Keep numerical evidence separate
-     from execution timing and any later importance-ranked scenario/evidence workflow.
+     replay in the supported Poetry/Compose environment without vendor packages, installation,
+     models or a connection to the licensed machine. Use only original or redistribution-
+     permitted portable fixtures; do not add proprietary assets to CI/images.
+  5. Reconcile source contract, requested/actual values, labels, counts/policies and measured
+     fixture inputs across the invocation path. Test that sample projections omit process-event
+     kinds, parameters and label payloads. Keep numerical acceptance separate from execution
+     timing and any later importance-ranked scenario/evidence workflow.
 - **Out of scope:** MCP, YAML scenario language, sensor faults, remote host service,
   modifications to production acquisition and claimed platform-wide RT28 verification.
 - **Acceptance criteria (EARS):**

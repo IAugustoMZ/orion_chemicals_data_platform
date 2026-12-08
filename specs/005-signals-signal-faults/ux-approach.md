@@ -54,7 +54,7 @@ The names and option spellings are review proposals; G4 supplies exact bounded c
 ```bash
 poetry run tssource source probe --backend aveva --model <fictional-model.simx> --out data/ts_source/aveva-probe-01
 poetry run tssource source capture --backend synthetic --profile reference-v1 --seed 17 --origin 2026-01-01T00:00:00Z --seconds 86400 --step-seconds 1 --out data/ts_source/synthetic-17
-poetry run tssource source capture --backend aveva --model <fictional-model.simx> --baseline <reviewed-baseline> --origin 2026-01-01T00:00:00Z --seconds 3600 --step-seconds 1 --out data/ts_source/aveva-pilot-01
+poetry run tssource source capture --backend aveva --prepared data/ts_source/aveva-probe-01 --sdk-root <trusted-sdk-root> --installation <installed-aps-root> --origin 2026-01-01T00:00:00Z --seconds 3600 --step-seconds 1 --out data/ts_source/aveva-pilot-01
 poetry run tssource source replay --capture data/ts_source/aveva-pilot-01/truth/process-capture --seconds 21600
 ```
 
@@ -71,6 +71,13 @@ poetry run tssource source replay --capture data/ts_source/aveva-pilot-01/truth/
   Select from actual equipment and sensor/control coverage, not arbitrary variable count.
   The approved fixture supplies at least two overlapping process inputs; no arbitrary code,
   YAML scenario loader or runtime model-editing language is introduced in this slice.
+- Physical capture requires an explicit `--installation` root alongside `--sdk-root` and the
+  verified `--prepared` artifact. The installation root is invocation input and is neither
+  inferred from prepared files nor stored in their metadata.
+  On another authorized workstation, the caller supplies its local installation root; existing
+  runtime/library fingerprint checks must still match the prepared proof before capture.
+  The SDK package and installed APS tree are separate inputs. The probe retains its existing
+  derivation from the explicitly selected installed example model's location.
 - `replay` validates an accepted private capture before reading and uses its original time
   basis. With no explicit start, start at the available history origin. The example's
   six-hour request over a one-hour pilot returns that hour with an explicit coverage shortfall
