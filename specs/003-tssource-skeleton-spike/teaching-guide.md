@@ -148,7 +148,7 @@ deployment would see.
 
 ### D5. Proposed writer: Parquet by row group ([ADR-0028](../../docs/architecture/decisions/0028-writer-choice-after-the-throughput-spike.md), draft)
 
-Three 60 s runs in the container, seed 42 (evidence: [`evidence/`](evidence/)):
+Three 60 s runs in the container, seed 42 (evidence: [`evidence/`](evidence/README.md)):
 
 | Format | Mean events/s | Minimum | CPU s per 60 s | Peak MB | Floor held |
 |---|---|---|---|---|---|
@@ -396,7 +396,7 @@ Read from the entry point inwards.
    (all threads); peak memory from `resource`, which does not exist on Windows, so it returns
    `0.0`. The monotonic clock cannot jump backwards.
 9. [`docker/tssource.Dockerfile`](../../docker/tssource.Dockerfile) and the `tssource` service in
-   [`compose.yaml`](../../compose.yaml). Two stages (builder with Poetry, runtime without), base
+   [`compose.yaml`](https://github.com/IAugustoMZ/orion_chemicals_data_platform/blob/main/compose.yaml). Two stages (builder with Poetry, runtime without), base
    image pinned by digest, user 10001, entrypoint idles with no arguments so the healthcheck
    (`tssource health`) can pass.
 

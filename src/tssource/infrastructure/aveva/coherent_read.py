@@ -30,7 +30,12 @@ class CoherentReader:
         """Confirm idle/status, bracket the batch with time reads and reject incoherence."""
         activities = record(self._sim("GetSimulationActivities"))
         if activities.get("isCompiling") is not False or activities.get("isSolving") is not False:
-            raise SourceError("physical session is not confirmed idle", operation="read")
+            raise SourceError(
+                "physical session is not confirmed idle",
+                operation="read",
+                category="busy",
+                known_state="activity_pending",
+            )
         self._require_no_automation(activities)
         status = self._status()
         before = record(self._sim("GetSimulationTimeDetails"))

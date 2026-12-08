@@ -55,8 +55,10 @@ card 02 adds a licensed Windows capability probe with ten mapped channels and tw
 one-second step/baseline-restoration cycles. Card 03 adds the portable seeded ten-channel
 reference process through a Python factory, with bounded streaming and native continuation.
 Card 04 adds private canonical capture and exact replay through Python factories, with
-integrity checks and honest available history. Full-hour physical capture and source
-commands remain pending. See the
+integrity checks and honest available history. Card 05 adds physical capture, with two actual
+one-hour licensed runs passing the frozen repeatability protocol. Detailed acceptance results
+are tracked separately in the dossier validation log.
+Source commands remain pending. See the
 [AVEVA setup and live proof](src/tssource/README.md#optional-aveva-capability-proof).
 
 | If you are… | Start with | Then |
@@ -108,14 +110,14 @@ The full picture, with every rule and how it is enforced: **[how the harness wor
 | [001 · Time-series source: global time core](specs/001-timeseries-source/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/001-timeseries-source/teaching-guide.md) |
 | [002 · Harness: item-by-item flow and CI](specs/002-harness-item-flow/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/002-harness-item-flow/teaching-guide.md) |
 | [003 · Generator skeleton and throughput spike](specs/003-tssource-skeleton-spike/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/003-tssource-skeleton-spike/teaching-guide.md) |
-| [004 · Plant and tag catalogue](specs/004-plant-tag-catalogue/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | [📘](specs/004-plant-tag-catalogue/teaching-guide.md) |
+| [004 · Plant and tag catalogue](specs/004-plant-tag-catalogue/prd.md) | feature | Specify (G4) | ✅ | ✅ | ✅ | ✅ | 🟠 | ⏸️ | ⏸️ | ⏸️ | [📘](specs/004-plant-tag-catalogue/teaching-guide.md) |
 | [005 · Portable process time series with optional AVEVA](specs/005-signals-signal-faults/prd.md) | feature | Build (G5) | ✅ | ✅ | ✅ | ✅ | ✅ | ⚪ | ⏸️ | ⏸️ | [📘](specs/005-signals-signal-faults/teaching-guide.md) |
 
 ✅ passed · 🟡 partly approved · ⚪ pending · 🟠 stale (changed after approval) · ❌ failed · ⏸️ blocked by an earlier gate
 <!-- sdd:status:end -->
 
 <!-- sdd:coverage:start -->
-Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0** · validated **0** · not started **33**. [Full traceability matrix](docs/requirements/traceability.md).
+Requirements RT01-RT42: in discovery **1** · specified **8** · delivered **0** · validated **0** · not started **33**. [Full traceability matrix](docs/requirements/traceability.md).
 <!-- sdd:coverage:end -->
 
 ## Quick start

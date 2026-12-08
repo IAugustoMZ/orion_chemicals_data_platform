@@ -262,6 +262,10 @@ import-linter contracts cover these modules without configuration changes.
 | `infrastructure/process_capture`, `capture_writer`, `capture_reader` | Store facade, fresh publication and full read validation |
 | `infrastructure/capture_files`, `capture_paths`, `capture_read_stream` | Private staging, fixed safe paths and checked bounded row streams |
 | `infrastructure/capture_json`, `capture_*_codec`, `capture_rows` | Strict canonical JSON and explicit native source/row mappings |
+| `application/aveva_capture` | Frozen physical schedule and capture-specific native session port |
+| `domain/process_source/repeatability` | Exact physical keys/status and frozen analog rerun comparison |
+| `infrastructure/aveva/prepared_capture`, `capture_session`, `capture_evidence` | Verified prepared inputs, owned pilot execution and separate measured diagnostics |
+| `infrastructure/aveva/bounded_calls` | Remaining-budget decorator for every coherent-read request |
 
 Card 03 adds `application/synthetic_source.py` (`GenerateSynthetic`),
 `application/synthetic_stream.py` (bounded reconstruction/projection) and the
@@ -394,11 +398,42 @@ have the approved metadata byte cap; full sample data remains streamed under the
 cap. Fixed filenames, private creation and path checks protect the local truth boundary.
 [ADR-0042](decisions/0042-verify-captures-before-streaming-replay.md)
 
+### 3.4.3 Confirmed physical capture
+
+Card 05 adds the explicit workstation operation `run_aveva_capture`. Bootstrap wires
+`CaptureAveva` to `CaptureSession`; the application receives verified native metadata and
+frames through `AvevaCaptureSession`. Existing import contracts cover the new modules.
+The capability probe now closes its confirmed idle owned execution after preserving the
+accepted export, allowing subsequent isolated baseline restoration.
+
+```mermaid
+sequenceDiagram
+    participant U as CaptureAveva
+    participant S as CaptureSession
+    participant W as WriteCapture
+    U->>S: Import and verify fresh prepared baseline
+    loop Seconds 0 through 3599
+        U->>S: Advance when due and confirm solved frame
+        opt Approved input at second 60 or 120
+            U->>S: Assign explicit units and confirm readback/time
+            U->>S: Read the post-change solved frame
+        end
+        S-->>U: Native frame at exact solver instant
+    end
+    U->>S: Check isolation and close only owned idle success
+    U->>W: Publish complete native result
+```
+
+The first grid frame is the verified baseline. Inputs are applied only after confirming
+the preceding advance, and that boundary's published frame follows the confirmed change.
+Each run has its own accepted capture; the pair's numerical comparison is a private
+measurement report. See [ADR-0043](decisions/0043-confirm-physical-capture-before-publication.md).
+
 ## 3.5 Reference platform practices
 
 The approved [005 process-source design](../../specs/005-signals-signal-faults/spec.md) adds
 a source domain and small application ports. The optional vendor-session capability proof is
-implemented in card 02; full-hour physical capture remains planned.
+implemented in card 02; card 05 implements full-hour physical capture with separate live proof.
 Portable generation and replay do not count as physical success. See the design's diagrams and
 [teaching guide](../../specs/005-signals-signal-faults/teaching-guide.md).
 

@@ -4,7 +4,7 @@
 
 Each technical requirement of the [catalogue](README.md), the dossiers that cite it and how far it got: *in discovery* (cited), *specified* (G4 passed), *delivered* (G6 passed), *validated* (G7 passed). Enablers support requirements but never deliver them.
 
-Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0** · validated **0** · not started **33**.
+Requirements RT01-RT42: in discovery **1** · specified **8** · delivered **0** · validated **0** · not started **33**.
 
 ## 01 / Data integration and ingestion
 
@@ -23,7 +23,7 @@ Requirements RT01-RT42: in discovery **0** · specified **9** · delivered **0**
 
 | RT | Phase | First | Requirement | Specs | Status |
 |---|---|---|---|---|---|
-| RT09 | P | ★ | Original identifiers shall be stored with their source; the combination source + code shall never point to two pieces of equipment at the same time. | [004](../../specs/004-plant-tag-catalogue/prd.md) | specified |
+| RT09 | P | ★ | Original identifiers shall be stored with their source; the combination source + code shall never point to two pieces of equipment at the same time. | [004](../../specs/004-plant-tag-catalogue/prd.md) | in discovery |
 | RT10 | P |  | Records with an unknown equipment or tag shall remain retrievable and pending, with a reason, without any presumed association. | — | not started |
 | RT11 | P |  | Every published dataset shall declare its grain and its relationship keys. | — | not started |
 | RT12 | P | ★ | Interpretable timestamps shall be standardised in UTC, preserving the original representation and time zone/offset when known; ambiguities shall be flagged. | [001](../../specs/001-timeseries-source/prd.md) | specified |

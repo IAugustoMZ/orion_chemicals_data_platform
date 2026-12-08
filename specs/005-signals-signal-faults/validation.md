@@ -43,6 +43,19 @@ all 40 capture cases and all ten deterministic checks passed. Total suite covera
 89%. This is the delivery version, including independent local replay limits, handled lazy
 I/O failures and preservation of source intervention context.
 
+Card 05's actual current-code licensed test passed on 2026-12-04 in 3,140.36 seconds.
+Two fresh one-hour baseline runs each produced 36,000 samples and two confirmed overlapping
+inputs. They completed in 1,537.14 and 1,544.844 seconds, within the 1,800-second per-pilot
+limit. The frozen analog protocol passed with maximum observed difference 0.0; both accepted
+captures have the same canonical identity in this experiment. This is an observed result,
+not a promise of universal bitwise solver reproducibility. All three permitted-recording
+regressions passed, covering AC1/AC2/AC4/AC5/AC6/AC7; representative failure cases cover AC3.
+`poetry run sdd item verify 005 05` passed on its first full run in isolated Linux:
+all seven ACs and all ten deterministic checks passed. The suite collects 542 tests,
+with the two licensed tests explicitly skipped in the portable profile; total coverage
+rounds to 89% (85% required). The harness records card 05 as verified. Dossier G5 remains
+pending for the complete merged six-card build.
+
 ## Code review
 
 TODO(sdd): Findings of the code review (correctness, readability, tests, docstrings) and how
@@ -78,6 +91,75 @@ TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/arc
 - [ ] Teaching guide complete
 
 ## Build log
+
+2026-12-04, card 05: both reviewers approved the refined physical-capture card and the
+harness confirmed G4 passed before implementation. Recorded card 04's merge from PR #48
+through `sdd item merged`, then opened the card 05 branch through `sdd item next`.
+
+Added the capture-specific native session port/use case, verified preparation loader,
+owned capture adapter, fixed two-input schedule, canonical store wiring and independent
+physical-rerun comparison. The one-hour request has 3,600 instants and 36,000 samples;
+raw physical values/policies remain unchanged and labels remain separate. Same-card
+documentation includes ADR-0043 and the architecture/component/teaching explanations.
+
+| Meaningful attempt | Observed result | Remedy/result |
+|---|---|---|
+| Initial local endpoint check | SDK loaded; normal desktop endpoint was absent | User opened the licensed application; read-only connection then passed with no open models |
+| First current-code pilot | Fresh capability preparation passed; capture rejected a busy activity flag after a step acknowledgement | Retained diagnostics and incomplete native frames; no accepted capture. Added bounded read-only busy polling without redispatching the step |
+| Failed-attempt release preflight | Previously failed owned ID was no longer in the open inventory | No export/close was dispatched; retained original attempt files |
+| Revised current-code pilot | Fresh capability preparation passed; the 1,800-second pilot deadline was reached at solver second 3,093, with both inputs confirmed at 60/120 | Retained 3,101 observed frames including boundary checks; owned idle confirmed; no completed capture |
+| Optimized current-code pilot | Removed the duplicate activity/status precheck; the coherent reader still requires idle/solved status and brackets values with source time | Both one-hour/36,000-sample baseline runs passed in 1,537.14/1,544.844 seconds; frozen repeatability passed with maximum observed difference 0.0 |
+
+Private first-attempt evidence is `.cache/aveva-runs/pilot-8d81f31d158a/` and its full
+test log is `.cache/card05-live-first.log`. Revised evidence is under
+`.cache/aveva-runs/pilot-b166add2fbdd/`, with log `.cache/card05-live-second.log`.
+The permitted runtime recording was refreshed only from the completed revised capability
+proof after checking its actual adapter digest against current code. This refresh does
+not establish one-hour physical acceptance. Focused orchestration/boundary checks and
+Linux-target strict typing passed; final portable suite and item verification are pending.
+
+The initial full Linux suite passed 533 tests with two explicitly skipped licensed tests,
+87.09% branch-aware coverage, in 864.03 seconds. Later wiring/deadline tests are included in
+the final verification. The optimized implementation's 26 focused checks, lint and strict
+Linux-target typing passed. Each coherent SDK request now receives the remaining read/pilot
+budget through `BoundedCalls`; native progress records every 300 simulated seconds stay private.
+
+Strict documentation initially failed on four existing links in dossiers 003/004 on both
+Windows and Linux. The user explicitly authorized the prepared link-only repair and separate
+004 reapproval. Applied direct repository links for the two Compose references and lockfile,
+plus a benchmark evidence index. `sdd status 004` confirms G4 is now stale; dossier 005's
+approved spec/card text is unchanged. No approval record was edited. The exact new code-checksum
+scanner finding was recomputed from current code and matched to a completed capability proof
+before updating its existing false-positive entry; no detector/threshold was weakened.
+
+The optimized attempt is `.cache/aveva-runs/pilot-a90bc6872b7b/`, with complete first-run
+capture under `capture/run-1/` and private measurements under `capture/truth/aveva-pilot/`.
+Its first run contains 36,000 samples, two separately confirmed inputs at seconds 60/120,
+9,018,407 sample bytes, 1,494 label bytes and 6,630 manifest bytes. Measured throughput is
+23.4201 samples per wall-clock second over the complete run, including its owned lifecycle
+and publication. This is fixture evidence, not a plant-capacity projection.
+
+An isolated Linux replay of that actual accepted physical archive passed: all 36,000 rows
+and two labels were returned, the re-encoded sample hash matched exactly, and neither `clr`
+nor `simcentralconnect` was imported. The host archive was mounted read-only; the SDK/model
+cache was hidden and the host virtual environment read-only. Final numerical repeatability
+passed after the second actual baseline run. The repaired strict Linux documentation
+build passed with no link warnings.
+
+The completed pair report is `capture/truth/aveva-pilot/report.json`; the full selected test
+log is `.cache/card05-live-third.log`. Both runs have the same accepted capture identity,
+recorded in the permitted pilot metadata fixture. Public records contain only native frames,
+confirmed inputs and reproduction/measurement facts, split by run below the one-MiB file
+limit. The checksum baseline review recomputed actual code, SDK, model, mapping, baseline,
+archive, manifest and private-report hashes before accepting the exact scanner finding.
+No proprietary asset is redistributed.
+
+Final card 05 verification passed format, lint, strict types, all six import contracts,
+full tests/coverage, Bandit, exact secret checks, dependency audit, harness consistency and
+strict documentation. No full-verification failure occurred on this card. The Linux helper
+used the unchanged lockfile, an isolated Poetry environment, a read-only host `.venv` and
+a hidden private SDK/model cache. The temporary Linux pre-commit installation uses the same
+configured gates; the original Windows hook is retained for restoration after the commit.
 
 2026-12-03, card 04: both reviewers approved the refined capture/replay card before build.
 Added native capture metadata, complete grid/label validation and capture/selection-bound

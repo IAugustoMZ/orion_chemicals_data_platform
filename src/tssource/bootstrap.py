@@ -12,8 +12,16 @@ import shutil
 import tempfile
 from collections.abc import Mapping
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from tssource.domain.process_source.contract import SourceContract
+    from tssource.domain.process_source.provenance import SourceProvenance
+    from tssource.domain.process_source.result import SourceResult
+    from tssource.infrastructure.aveva.boundary import VendorCalls
+    from tssource.infrastructure.aveva.prepared_capture import PreparedCapture
 
 from tssource.application.bench import EventSink, RunBenchmark
 from tssource.application.capture import ReplayCapture, WriteCapture
@@ -178,6 +186,7 @@ def run_aveva_probe(
     detach = False
     try:
         result = InspectAveva(session).run()
+        session.close_completed()
         detach = True
         return result
     except SourceError as error:
@@ -196,3 +205,131 @@ def run_aveva_probe(
     finally:
         if detach:
             boundary.disconnect()
+
+
+def run_aveva_capture(
+    sdk_root: Path, installation: Path, prepared_folder: Path, output: Path, origin: datetime
+) -> dict[str, object]:
+    """Run two fresh baseline pilots and preserve measured repeatability privately.
+
+    This explicit workstation operation requires prepared artifacts from the reviewed probe.
+    Each physical pilot has the frozen 1,800-second bound. No source CLI is added by card 05.
+    """
+    from tssource.domain.process_source.errors import SourceError
+    from tssource.domain.process_source.repeatability import compare_physical_runs
+    from tssource.infrastructure.aveva.boundary import SdkBoundary
+    from tssource.infrastructure.aveva.capture_evidence import (
+        capture_metadata,
+        private_document,
+    )
+    from tssource.infrastructure.aveva.fingerprints import probe_fingerprints
+    from tssource.infrastructure.aveva.native_values import record
+    from tssource.infrastructure.aveva.prepared_capture import load_prepared
+    from tssource.infrastructure.aveva.probe_artifacts import verify_read_only_assets
+    from tssource.infrastructure.capture_paths import checked
+
+    prepared = load_prepared(prepared_folder)
+    fingerprints, assets = probe_fingerprints(sdk_root, installation)
+    recorded = record(prepared.metadata["runtime"])
+    if any(recorded.get(key) != value for key, value in fingerprints.items()):
+        raise SourceError("prepared capability proof is stale for the selected adapter/libraries")
+    contract, provenance = capture_metadata(prepared, origin)
+    checked(output, directory=True)
+    if output.exists():
+        raise SourceError("physical pilot requires a fresh output directory")
+    evidence = output / "truth/aveva-pilot"
+    evidence.mkdir(mode=0o700, parents=True)
+    boundary = SdkBoundary(sdk_root, installation / "Scripting/DotNetFwk")
+    if any(recorded.get(key) != value for key, value in boundary.identity.items()):
+        boundary.disconnect()
+        raise SourceError("prepared SDK/runtime identity changed; repeat the capability proof")
+    detach = True
+    try:
+        runs = [
+            _capture_aveva_once(boundary, prepared, contract, provenance, output, number)
+            for number in (1, 2)
+        ]
+        difference = compare_physical_runs(runs[0][0], runs[1][0])
+        verify_read_only_assets(assets)
+        report: dict[str, object] = {
+            "status": "complete",
+            "repeatability": "passed",
+            "analog_atol": 1e-6,
+            "analog_rtol": 1e-6,
+            "largest_absolute_difference": difference,
+            "runs": [run[1] for run in runs],
+            "physical_acceptance": "passed",
+        }
+        private_document(evidence / "report.json", report)
+        return report
+    except SourceError as error:
+        detach = error.known_state != "outcome_unknown"
+        private_document(evidence / "failure.json", {"status": "failed", "cause": str(error)})
+        raise
+    finally:
+        if detach:
+            boundary.disconnect()
+
+
+def _capture_aveva_once(
+    boundary: VendorCalls,
+    prepared: PreparedCapture,
+    contract: SourceContract,
+    provenance: SourceProvenance,
+    output: Path,
+    number: int,
+) -> tuple[SourceResult, dict[str, object]]:
+    """Wire one owned run and publish samples only after successful source completion."""
+    import time
+
+    from tssource.application.aveva_capture import CaptureAveva
+    from tssource.domain.process_source.errors import SourceError
+    from tssource.domain.process_source.inputs import AvevaInputs
+    from tssource.domain.process_source.model import BackendKind, SourceOperation
+    from tssource.domain.process_source.request import SourceRequest
+    from tssource.domain.process_source.time import TimeWindow
+    from tssource.infrastructure.aveva.capture_evidence import (
+        measured_capture,
+        private_document,
+        session_record,
+    )
+    from tssource.infrastructure.aveva.capture_session import CaptureSession
+
+    started = time.monotonic()
+    evidence = output / "truth/aveva-pilot"
+    session = CaptureSession(boundary, prepared, evidence / f"owned-{number}", started + 1800)
+    origin = contract.time_basis.origin
+    end = origin + timedelta(seconds=3600)
+    request = SourceRequest(
+        BackendKind.AVEVA,
+        origin,
+        end,
+        TimeWindow(origin, end),
+        1000000,
+        tuple(p.id for p in contract.points),
+        AvevaInputs("g2-deethanizer", "orion-initial"),
+        SourceOperation.CAPTURE,
+    )
+    try:
+        result = CaptureAveva(session, contract, provenance).execute(request)
+        destination = output / f"run-{number}"
+        reference = build_capture_writer(destination).execute(result)
+        measurement = measured_capture(destination, time.monotonic() - started)
+        measurement["capture_id"] = reference.capture_id
+        private_document(
+            evidence / f"run-{number}.json", {**session_record(session), **measurement}
+        )
+        return result, measurement
+    except (SourceError, OSError) as error:
+        cleanup = session.stop_failed()
+        private_document(
+            evidence / f"run-{number}-failure.json",
+            {**session_record(session), "cause": str(error), "cleanup": cleanup},
+        )
+        raise SourceError(
+            "physical pilot failed; inspect the retained private diagnostics",
+            operation="capture",
+            category="incomplete",
+            known_state="owned_idle_confirmed" if cleanup["idle"] else "outcome_unknown",
+            corrective_action="inspect retained diagnostics and confirm owned state before retry",
+        ) from error

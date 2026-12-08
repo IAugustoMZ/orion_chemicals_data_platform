@@ -362,6 +362,29 @@ reducing test detail does not remove either deliverable or the real live proof.
   Capture must preserve numerical evidence and requested/confirmed intervention instants.
 - **What:** One accepted physical pilot capture from the reviewed ten-channel model, with
   overlapping supported interventions and a separately measured two-run repeatability result.
+- **Refinement against merged cards 02/04:** Card 02 already provides `SdkSession`,
+  `CoherentReader`, owned-model access, baseline restoration and private prepared artifacts.
+  Its application `AvevaSession` port is specific to capability preparation/export; retain
+  that contract and introduce a small capture-specific port for prepared-baseline execution
+  and confirmed setpoint changes. Reuse native `AvevaFrame` values and coherent-read checks.
+  Card 04 provides `WriteCapture`, `CaptureStore` and verified canonical publication/replay;
+  route physical results through that store rather than introduce a second archive format.
+- **Frozen pilot details:** Verify `prepared.simx`, `prepared.json` and `bindings.json`
+  identities before importing a fresh owned execution copy. Capture exactly 3,600 instants
+  in [0,3600), ten mapped channels per instant (36,000 samples per accepted run). At second
+  60 apply `FC1.SP = 15000 kg/h`; at second 120 apply `TC2.SP = 120 C`, each held to the end.
+  The discovered stored units are `kg/s` and `K`; use the SDK's explicit engineering-unit
+  assignment and verify readback in the declared units. Do not relabel native values.
+  Apply and confirm each due intervention before collecting that boundary's solved sample.
+  Compare two baseline runs with exact time/keys/status and the G4 analog rule
+  `abs(a-b) <= max(1e-6, 1e-6*max(abs(a),abs(b)))`; do not retune after seeing results.
+- **Evidence boundary:** Capability card 02 proves two one-second advances/restorations;
+  it does not yet prove either one-hour trajectory. Keep raw pilot diagnostics and model
+  assets private. Portable AC regressions use permitted actual recordings with matching
+  code/model/settings fingerprints; the separately selected live pilot has no AC markers.
+  A stalled, failed or incomplete attempt retains diagnostics without a completed capture
+  manifest. Record actual timings/size and the two-run comparison separately from content
+  identity; a skipped live test cannot satisfy physical acceptance.
 - **How:**
   1. Propose `application/aveva_capture.py` with `CaptureAveva` over card 02's session port
      and card 04's store. Split SDK stepping/variable mapping into small adapters under
