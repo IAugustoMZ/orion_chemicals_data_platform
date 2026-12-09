@@ -88,7 +88,7 @@ items:
     pull_request: ''
     merged_at: '2026-12-08T01:57:34+00:00'
   '06':
-    state: verified
+    state: merged
     approvals:
     - member: mentor
       at: '2026-12-08T02:05:12+00:00'
@@ -101,6 +101,23 @@ items:
       git_identity: Icaro Zelioli <i.augustomz@gmail.com>
       note: ''
     branch: feat/005-06-portable-invocation-explicit-failures
+    commit: 4fe70c2bf8198ef8da056341da7fa846b67bfc8d
+    pull_request: ''
+    merged_at: '2026-12-09T02:23:29+00:00'
+  '07':
+    state: approved
+    approvals:
+    - member: mentor
+      at: '2026-12-09T11:15:06+00:00'
+      digest: sha256:f83aa0109c102308a625797124875d86f657eb9ebc122e8851a254e9781b66a9
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    - member: mentee
+      at: '2026-12-09T11:15:15+00:00'
+      digest: sha256:f83aa0109c102308a625797124875d86f657eb9ebc122e8851a254e9781b66a9
+      git_identity: Icaro Zelioli <i.augustomz@gmail.com>
+      note: ''
+    branch: ''
     commit: ''
     pull_request: ''
     merged_at: null
