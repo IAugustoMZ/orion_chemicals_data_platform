@@ -1,11 +1,12 @@
 # Teaching guide · 005 · Portable process time series with optional AVEVA
 
-> Cards 01-05 implementation checkpoint after G4. Native contracts, the optional licensed
+> Six-card implementation reviewed after G4. Native contracts, the optional licensed
 > capability probe, portable seeded generator and private capture/replay now exist.
 > Card 05 implements full-hour physical capture; its live numerical evidence is reported
 > separately in validation.md. Card 06 exposes the source operations through the existing CLI.
-> Each later card updates this guide against its actual code and evidence before its PR;
-> the complete implemented guide is reviewed at G6.
+> All six cards are merged and G5 passed. G6 remains pending: independent review found
+> physical event-ID collisions across experiments and an unhandled calendar-limit error.
+> See the [review evidence](evidence/g6-review.md) and [validation findings](validation.md#code-review).
 
 ## 1. The problem in plain words
 
@@ -689,8 +690,9 @@ input; row/file/time limits bound work; private truth stays separate from consum
 An owned disposable model and explicit physical selection prevent accidental operations on
 originals or unrelated sessions. No licence secret, plant write or arbitrary script endpoint
 is introduced. Card 02 exercises XML rejection, owned call scoping, timeout diagnostics,
-read-only asset checks and actual original/session isolation. Full independent security
-review still belongs to G6.
+read-only asset checks and actual original/session isolation. The independent G6 review
+records its STRIDE inspection in [validation](validation.md#security-review); event identity
+and calendar error handling still require correction before approval.
 
 Card 04 adds fixed capture filenames, ancestor/file redirect checks, exclusive private
 staging, byte/row/work limits, strict native JSON and cursor binding. Readers reject
@@ -727,12 +729,15 @@ uses a fake trajectory to establish physical acceptance.
 Linux on its first full run, with rounded 89% total coverage. Default portable testing
 still skips the two licensed tests; their actual outcomes above come from explicit host runs.
 
-At this checkpoint document consistency, whitespace and strict documentation-site builds
+At the earlier design checkpoint document consistency, whitespace and strict documentation-site builds
 passed. The full existing Windows suite also ran: 373 tests passed and 22 plant/catalogue
 CLI tests failed in code unchanged from main, with `os.fchmod` unavailable in observed traces.
 Windows mypy reported two matching attribute errors; a separate Linux-platform mypy check
 passed. The [validation log](validation.md) records those baseline platform limits.
-Dossier G5 is pending; do not present baseline checks as acceptance of all six source cards.
+Those baseline checks did not establish source acceptance. At the current checkpoint all six
+cards are merged and `sdd status 005` reports G5 passed; the delivery suite reports 567 passed,
+two licensed skips and 89.05% coverage. Independent focused review checks and open findings
+are recorded separately in [review evidence](evidence/g6-review.md).
 
 Card 01 adds 19 passing focused checks in
 [test_source_contract.py](../../tests/tssource/test_source_contract.py), marked against AC1-AC7.
@@ -834,10 +839,19 @@ poetry run pytest -q tests/tssource/test_process_capture.py --no-cov
 poetry run sdd check
 ```
 
-Observe G4 passed and G5 pending; inspect the card status for its current review state. Confirm that CLI
-help does not yet offer `source`. Compare that with the proposed command walkthrough in
-[ux-approach.md](ux-approach.md). Do not run those future source examples until their cards
-are built. Later exercises will use the actual implemented commands and accepted captures.
+Observe G4 and G5 passed, G6 pending and all six cards merged. Confirm that CLI help offers
+`source probe`, `source capture` and `source replay`. Use a fresh private destination for
+this short portable exercise:
+
+```bash
+poetry run tssource source capture --origin 2026-01-01T00:00:00Z --seconds 60 --seed 17 --out data/ts_source/005-review-exercise
+poetry run tssource source replay --capture data/ts_source/005-review-exercise --seconds 21600
+```
+
+The first summary declares 600 synthetic samples. The second returns those same 600 samples
+and reports `end_of_history`, because a six-hour request does not extend the recorded minute.
+Compare capture identity and origin backend in the summaries; private samples and labels
+remain in separate capture files. Choose a new destination if the exercise was run before.
 
 For portable capability regressions, run:
 
@@ -874,8 +888,8 @@ replay is a separate byte-verified content guarantee.
   this race; an explicit idle wait now precedes the coherent read.
 - A snapshot created at time zero can report no Trend history. This does not imply a failed
   state capture, nor does selected-value restoration prove universal solver serialization.
-- The next physical acceptance result must be the separately specified one-hour pilot;
-  the two short cycles must not be promoted into an hour of evidence.
+- The one-hour physical pilot has its own recorded acceptance evidence; the two short
+  capability cycles alone could never establish that longer result.
 - Using one mutable RNG across requested points would make selection order change values.
 - Dropping hidden level/driver evaluation would make an alarm-only request a different process.
 - A label repeated in every chunk inflates event counts. Emit it at logical onset while
@@ -886,6 +900,12 @@ replay is a separate byte-verified content guarantee.
   those points instead of announcing complete counts with missing observations.
 - Generator profile order and canonical storage order serve different purposes. Compare
   ordered logical rows after canonicalization, preserving native values rather than stringifying them.
+- Independent review found that physical label IDs omit the experiment origin and logical
+  interval. Identical reruns should keep event IDs, while interventions on different UTC
+  dates must differ. The current fixed IDs do not enforce that distinction (R1).
+- Calendar validation must also cover derived event timestamps. A short valid interval near
+  the maximum representable date currently fails while constructing an event outside the
+  requested history (R2). Check relative inclusion and clipping before adding event offsets.
 
 ## 13. Questions for the mentee
 

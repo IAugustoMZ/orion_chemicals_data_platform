@@ -16,20 +16,23 @@
 |---|---|---|---|
 | F1 | Validate source selection, capabilities, identities and sampling policies | E1 | 01 |
 | F2 | Prove the installed SDK and map a credible dynamic model | E2 | 02 |
-| F3 | Generate a bounded seeded reference process without AVEVA | E1 | 03 |
+| F3 | Generate a bounded seeded reference process without AVEVA | E1 | 03, 07 |
 | F4 | Preserve and replay accepted private captures | E1 | 04 |
-| F5 | Capture concurrent physical process changes with completion checks | E2 | 05 |
-| F6 | Invoke and validate the three modes with separate acceptance evidence | E1, E2 | 06 |
+| F5 | Capture concurrent physical process changes with completion checks | E2 | 05, 07 |
+| F6 | Invoke and validate the three modes with separate acceptance evidence | E1, E2 | 06, 07 |
 
 ## Work items
 
-These six cards replace the former clean-renderer backlog. Its text is preserved in
+Cards 01-06 replace the former clean-renderer backlog. Its text is preserved in
 [migration-pre-backend-backlog.md](migration-pre-backend-backlog.md); original fault/evidence
 cards remain in [migration-deferred-cards.md](migration-deferred-cards.md). Historical card
-numbers do not identify the revised work. `progress.yaml` currently has no item approvals
-or builds; leave it harness-managed. Future fault and YAML/MCP dossiers retain their scope.
+numbers do not identify the revised work. Cards 01-06 are merged. Card 07 addresses the
+two independent G6 review findings within the existing source contracts; it awaits the
+revised G2 structure review and its own content-bound approvals. Leave `progress.yaml`
+harness-managed. Future fault and YAML/MCP dossiers retain their scope.
 
-All source/test paths and new types below are proposals to settle at G3/G4. Existing
+The original six cards' source/test paths and types were settled at G3/G4. Card 07 names
+existing implementation paths and proposes no new interface or source contract. Existing
 `domain/plant/model.py`, `application/plant.py`, `domain/errors.py`, `infrastructure/plant_json.py`,
 `infrastructure/naming_draws.py`, `interfaces/cli/app.py` and `bootstrap.py` were inspected.
 New paths are under `src/tssource/` unless stated otherwise. Domain code uses only the standard
@@ -484,11 +487,97 @@ reducing test detail does not remove either deliverable or the real live proof.
   `tests/tssource/test_process_source_invocation.py` (AC1-AC6). Record the runtime context
   and link actual 02/05 live outcomes separately; pending physical evidence stays pending.
 
+### PBI-005-07 · Correct event identity and calendar-boundary handling
+
+- **Feature:** F3, F5, F6.
+- **Serves:** RT02 (unambiguous source-event identity and handled invocation), RT28
+  (reproducible experiment explanations with current-code evidence). Preserves RT17 policies.
+- **Size:** M, including renewed licensed proof; the implementation correction is small.
+- **Depends on:** 03, 04, 05, 06, all merged. Resolves G6 findings R1 and R2 in
+  [validation.md](validation.md#code-review); reproductions are in
+  [review evidence](evidence/g6-review.md).
+- **Context:** `CaptureAveva._intervene` currently constructs IDs from only the pilot name,
+  variable and relative second. Different experiment origins therefore share IDs despite
+  different logical intervals. The approved shared event contract already requires origin,
+  affected points, parameters and logical timing in identity. Separately,
+  `synthetic.identity.process_labels` constructs fixed event timestamps before checking
+  inclusion and clipping. A representable one-second experiment at
+  `9999-12-31T23:50:00Z` raises an unhandled `OverflowError`. The card corrects these
+  implementations of SPEC-005-B03/B05/B06; it does not relax approved contracts.
+- **What:** Physical event IDs that distinguish logical experiments while remaining stable
+  for identical reruns; calendar-safe synthetic label generation and handled CLI failures;
+  unchanged readability of previously accepted captures; renewed proof for the changed code.
+- **How:**
+  1. In `src/tssource/application/aveva_capture.py`, derive physical event identity from
+     canonical native logical inputs: fixture/profile identity, affected point IDs in stable
+     order, UTC experiment origin, event kind, parameters and logical interval. Use the
+     standard library and the existing domain label types. Exclude local paths, execution
+     time, owned-session UUID and chunking. Keep requested/confirmed input times explicit.
+     Do not change solver stepping, setpoints, cadence or numerical tolerances.
+  2. In `src/tssource/domain/process_source/synthetic/identity.py`, decide onset inclusion
+     and clip the logical event end using relative offsets before constructing absolute
+     datetimes. Preserve onset-only emission, canonical normal-date IDs, intervals,
+     parameters and separation from value samples. Exercise both an event outside a short
+     request and an included event whose nominal end exceeds the calendar but whose clipped
+     end is representable. Retain existing CLI usage handling for genuinely overflowing
+     requested intervals in `src/tssource/interfaces/cli/source.py`.
+  3. Add focused regressions in `tests/tssource/test_aveva_capture.py`,
+     `tests/tssource/test_synthetic_source.py`, `tests/tssource/test_process_capture.py`
+     and `tests/tssource/test_process_source_invocation.py`. Use native fakes only for
+     orchestration assertions; label them as nonphysical. Preserve legacy label IDs when
+     reading existing completed archives; do not recalculate or rewrite stored content.
+  4. The physical pipeline fingerprint covers `application/aveva_capture.py`. Follow the
+     existing proof policy: rerun the explicit current-code licensed capability/pilot path
+     through `tests/tssource/integration/test_aveva_capture_live.py`, then refresh only
+     permitted observations and measured provenance in
+     `tests/tssource/fixtures/aveva_observed_pilot*.json` and any capability records whose
+     code fingerprint changed. Keep raw proprietary artifacts private. Do not relabel old
+     evidence with a new code hash, weaken digest checks or count a skipped live test as passed.
+     If the licensed prerequisite is unavailable, retain a visible blocker and stop delivery.
+  5. Update architecture/README explanations only where event semantics or evidence changed;
+     record resolution and current proof in `validation.md`, review evidence and the teaching
+     guide. Use the existing ADRs and source contracts; a newly required decision or contract
+     change must return to specification review before implementation.
+- **Out of scope:** New capture schema, migration or rewriting of old archives, altered
+  source samples/policies/numerical model, changes to solver targets/tolerances, faults,
+  scenario language, deployment, dependencies or harness/approval behavior.
+- **Acceptance criteria (EARS):**
+  - AC1: When the same logical physical intervention is rerun from identical inputs in a
+    fresh owned session/output, its ID shall remain identical; when its UTC origin, affected
+    point identities, parameters or logical interval differ, its ID shall differ. (RT02/RT28)
+  - AC2: When a corrected physical pilot emits labels, requested/confirmed times,
+    parameters and affected points shall retain their approved meaning, and identical
+    reruns shall still satisfy the frozen repeatability comparison. (RT02/RT28)
+  - AC3: When a representable synthetic interval lies near the calendar maximum, label
+    generation shall omit events outside its onset slice and clip included events to the
+    logical experiment end without overflow, preserving normal-date event IDs and labels.
+    (RT02/RT28)
+  - AC4: When the CLI captures a representable short calendar-edge experiment, it shall
+    complete and replay the declared samples; if the requested interval itself overflows,
+    it shall return handled usage exit 2 without a traceback or output publication. (RT02)
+  - AC5: When an existing completed capture containing legacy physical event IDs is replayed,
+    its original rows, labels, provenance and capture identity shall be preserved without
+    rewriting the archive or requiring vendor imports. (RT02/RT17/RT28)
+  - AC6: When corrected physical acceptance is reported, permitted current-code recording
+    regressions shall match fresh licensed capability/pilot evidence with two one-hour
+    36,000-sample runs and the unchanged numerical protocol; portable and live outcomes
+    shall remain separate and a skip shall not establish physical acceptance. (RT02/RT28)
+- **Verification:** Mark portable tests with `PBI-005-07:AC1` through `AC6` in the files
+  above; use `test_aveva_capture_recordings.py` for the renewed-recording portion of AC6.
+  The explicit live test remains without AC markers. Run focused red/green regressions,
+  the selected licensed test on the authorized workstation, then
+  `poetry run sdd item verify 005 07` in the supported Linux Poetry environment. Retain
+  existing full-day coverage, normal-date IDs and capture-integrity checks. Complete
+  documentation upkeep and deliver one PR; a person merges. A later independent session
+  rechecks R1/R2 before the G6 review can resume.
+
 ## Order and dependencies
 
 01 establishes the shared contract. 02 addresses the highest external uncertainty before
 committing to the physical exporter. 03 delivers the portable default, 04 adds accepted
 capture/replay, 05 proves physical history, and 06 joins the supported invocation paths.
+07 follows the merged source implementation and resolves the G6 contract/error findings
+before dossier validation resumes. Renewed physical proof is part of its delivery.
 Build cards sequentially, each on its approved feature branch with a human-merged PR.
 Try hard to resolve 02 before declaring it blocked. If a genuine physical prerequisite
 remains unavailable, continue portable 03/04/06 while recording 05 as pending, not passed.
@@ -506,12 +595,14 @@ flowchart LR
     P03 --> P06["06 Invocation and acceptance"]
     P04 --> P06
     P05 -.->|"physical evidence when available"| P06
+    P06 --> P07["07 Event identity and calendar corrections"]
 ```
 
 Nodes are backlog deliverables, not tools; no tool logos apply. The arrows express required
 contracts/evidence rather than parallel build authorization.
 
-**Traceability:** RT02 appears in every card; RT17 in 01/03/04/05/06; RT28 in every card.
+**Traceability:** RT02 appears in every card; RT17 in 01/03/04/05/06 and is preserved by 07;
+RT28 appears in every card.
 These are source-contract and experimental-fixture contributions, not full completeness or
 capacity proof. RT01/RT36 constraints remain: only fictional offline model authoring, read-only
 capture consumption, no live industrial endpoints or secrets. Prior bespoke correlation,

@@ -7,14 +7,20 @@
 
 ## Verification (G5)
 
+On 2026-12-08, fetched `origin/main` at `d9dbd59` (PR #50) and confirmed that
+card 06 commit `4fe70c2` is an ancestor. Recorded the merge using
+`poetry run sdd item merged 005 06`; all six cards are now merged. The resulting
+`poetry run sdd status 005` reports **G0-G5 passed, G6 pending, G7 blocked**.
+No approval or verification record was edited by hand. G6 is not ready: the independent
+review below found an event-identity contract violation and a calendar error-path defect.
+
 The card 06 delivery candidate passed all ten checks through `poetry run sdd verify 005`
 in Linux with Python 3.11 and Poetry 2.3.4. The suite reports 567 passed, two explicitly
 skipped licensed tests, and 89.05% total coverage (85% required). Card 06 is verified.
-The dossier's G5 gate remains **pending until card 06 is merged**, as reported by
-`sdd status 005`; a successful deterministic run does not replace that prerequisite.
+The merge prerequisite was pending at delivery and is satisfied at this review checkpoint.
 Existing actual card 02/05 licensed evidence remains separate from this portable run.
 
-The dossier's G5 is pending; `sdd verify 005` has not been run for the complete six-card build.
+The remaining paragraphs in this section retain the historical per-card verification results.
 Card 01 passed `poetry run sdd item verify 005 01` in Linux: all ten checks passed and
 the harness recorded the card as verified. Total test coverage is 94% (85% required).
 The 19 focused source-contract checks pass on both Windows and Linux. This verifies the
@@ -65,39 +71,106 @@ pending for the complete merged six-card build.
 
 ## Code review
 
-TODO(sdd): Findings of the code review (correctness, readability, tests, docstrings) and how
-each was resolved. Use the checklist in [quality.md](../../harness/quality.md#3-code-review-checklist).
+Independent review on 2026-12-08, in a session that did not implement the cards, against
+the current approved spec and the six-card changes from design checkpoint `5312dc9`
+to merged `d9dbd59`: 126 files, 11,707 insertions and 142 deletions. A diff against current
+main alone would omit the implementation because all six PRs have already merged.
+
+| ID / severity | Location | Finding and consequence | Required correction / status |
+|---|---|---|---|
+| R1 / blocking | `src/tssource/application/aveva_capture.py:125` | Physical event IDs contain only the fixed pilot name, variable and relative second. Two accepted pilots on different UTC dates emit identical IDs for different logical interventions. This violates the approved event-identity contract (origin, affected points, parameters and logical timing), and can collapse distinct events when their private labels are combined. | Derive IDs from canonical logical event inputs, excluding owned-session UUID and output path. Preserve IDs for identical reruns; distinguish changed origins, bindings and logical intervals. Add an AC-marked regression. Open; no code changed during review. |
+| R2 / should fix before G6 | `src/tssource/domain/process_source/synthetic/identity.py:43` | Label generation adds fixed 900/2700-second event offsets before determining whether the event occurs in the requested history. A valid one-second request at `9999-12-31T23:50:00Z` passes CLI bounds validation but raises an unhandled `OverflowError`, producing no handled diagnostic. | Decide event inclusion/clipping using relative bounds before constructing datetimes, and verify handled behavior at calendar limits. Add a CLI regression. Open; no code changed during review. |
+
+[Review evidence](evidence/g6-review.md) contains reproduction steps and actual outcomes.
+R1 must be resolved before a G6 approval review. R2 should be resolved in the same bounded
+corrective card. Existing approved contracts suffice; neither finding authorizes weakening
+the spec or rewriting completed-card progress. A corrective card needs its own reviewed text
+and both content-bound approvals before governed changes on its feature branch.
+
+Checked and found sound in the inspected paths: explicit selection has no automatic fallback;
+continuation validates configuration and position; capture reconciles complete grids and raw
+time; replay validates stored content before reporting success; fixed physical tolerance
+is independent of observations. Modules and public operations have explanatory docstrings.
+Existing passing tests do not cover R1 or R2, illustrating the limit of deterministic G5.
 
 ## Architecture review
 
-TODO(sdd): Does the diff match the spec's architecture impact and the plan's file list? Layer
-rules kept? ADRs written? Diagrams updated with logos?
+The inspected domain/application/infrastructure/interface split matches the approved source
+boundary. Small Protocols separate generation, capture storage and owned SDK sessions;
+bootstrap wires adapters and keeps vendor imports lazy. Streaming capture/replay and native
+continuation avoid a universal simulator interface. SDK calls, XML handling and filesystem
+publication remain outside domain/application code. File splits extend the planned module
+names without introducing a new service or runtime.
+
+Compared the module map and source tree, CLI/component README, deployment page against
+`compose.yaml`, ADR index and teaching guide. ADRs 0033 and 0035-0044 are Accepted;
+0034 is superseded and 0032 remains deferred. No architecture decision is introduced by
+this review. Existing diagrams are retained; documentation consistency is checked below.
+Corrected stale teaching-guide checkpoint text and exercise instructions during review.
+No separate blocking architecture finding; R1 remains a contract defect.
 
 ## Security review
 
-TODO(sdd): The STRIDE rows of the spec, each verified or explained; secrets, permissions,
-inputs, dependencies ([security.md](../../harness/security.md)).
+| STRIDE row | Independent inspection / verification | Outcome and limit |
+|---|---|---|
+| Spoofing | Explicit runtime roots, prepared model/mapping/baseline hashes, runtime identity comparison, capture identity and cursor binding; safety and recording regressions | Passed selected checks. Hashes establish integrity within the trusted local boundary, not signatures. |
+| Tampering | XML DTD/entity rejection; strict canonical JSON, native types, complete grids and file-version stamps; capture corruption tests | Passed selected checks. Original vendor assets remain external. |
+| Repudiation | Separate requested/confirmed physical input timing and provenance; recorded-pilot regressions and event-identity reproduction | Input confirmations are retained, but R1 leaves logical event identity nonconforming. No platform audit guarantee claimed. |
+| Information disclosure | Private truth filenames, separate value/label types, metadata-only CLI projection and unchanged consumer-catalogue boundary | Selected privacy/path checks passed. POSIX modes and inherited Windows ACLs follow the local experimental boundary. |
+| Denial of service | Byte/row/work caps, bounded coherent reads and unknown-outcome handling; representative safety cases | Passed selected checks. R2 leaves a calendar error unhandled. This is not a new capacity or load test. |
+| Elevation of privilege | Owned-name scoping, fixed setpoint allowlist, no global close, retained unknown-run diagnostics; session/owned-model tests | Passed selected checks. No licensed mutation or original model was accessed in this review. |
+
+No new credential, endpoint, dependency or permission is introduced by these documentation
+changes. The existing G5 dependency/security/secrets checks passed at delivery; this review
+does not claim a fresh vulnerability audit. RT01 industrial access, RT35 least privilege and
+RT36 credential protections remain constraints, not newly completed requirements.
 
 ## Functional validation
 
-TODO(sdd): For each SPEC behaviour and RT, how it was validated (test name, manual check,
-measurement) and the result. Exploratory findings go here too.
+Independent regression runs use Poetry on Windows and `--no-cov` because they are focused
+review checks, not a replacement G5/coverage run. The expensive full-day tests and licensed
+tests were not rerun; their accepted delivery evidence remains above. No simulator connection
+was needed. Exploratory reproductions deliberately use native fake physical values and do
+not establish physical acceptance.
 
 | Behaviour or RT | How validated | Result |
 |---|---|---|
-| | | |
+| B01 / RT02 / RT17 | `test_source_contract.py`: typed source declarations, policy/null intervals, identities, limits and selection-before-side-effects | Passed independent focused run. |
+| B02 / RT02 / RT28 | Capability/runtime/owned-session regression checks; inspected current-code recorded proof and prepared-input validation | Portable checks passed; licensed capability result is retained delivery evidence, not rerun. |
+| B03 / RT17 / RT28 | `test_synthetic_source.py` excluding full-day cases: analytic responses, delays, hidden dependencies, state validation and label separation | Focused results recorded in review evidence; calendar exploration reproduced R2. Full-day seeds 17/29/43 rely on delivery evidence. |
+| B04 / RT02 / RT17 / RT28 | `test_process_capture.py`: exact content replay, schema/integrity/path failures, policy preservation and actual-history boundary | Independent regression outcome recorded in review evidence. |
+| B05 / RT02 / RT17 / RT28 | Native orchestration, recorded-pilot, safety and wiring tests; two-date event-identity exploration | Existing regression checks pass; R1 reproduces. Actual two-hour pair evidence remains the separate 2026-12-04 licensed run. |
+| B06 / RT02 / RT28 | `test_process_source_invocation.py` excluding full-day case: real short capture/replay, defaults, errors, help and vendor-free import | Passed independent focused run; calendar error path remains open under R2. |
+| RT02 verification | Source contract fields checked against recorded native channel metadata and capture/replay examples | Owner, fields, source IDs, time, policy and history are explicit. R1 limits event identity acceptance. |
+| RT17 verification | Periodic, lab and report-by-exception metadata through source-contract/replay checks | Expected intervals remain nullable; evaluation count is not a completeness denominator. |
+| RT28 contribution | Inspected declared grid/count/history and original physical elapsed/byte measurements; selected capture/replay checks | Fixture measurements only. Full capacity spreadsheet, industrial accuracy and scale remain out of scope. |
 
 ## Documentation upkeep
 
-TODO(sdd): Tick what was updated, per [architecture-upkeep.md](../../harness/architecture-upkeep.md).
+Reviewed under `commit-review` and `write-teaching-guide`. This review changes documentation
+and records a merge through the harness; it adds no implementation decision or diagram.
 
-- [ ] ADRs created or superseded
-- [ ] Architecture pages and diagrams (with official logos)
-- [ ] Root README (and `poetry run sdd sync` run)
-- [ ] Component READMEs and CONTRIBUTING
-- [ ] Teaching guide complete
+- [x] Existing ADRs and index reflect the implemented decisions; no new ADR needed for review findings.
+- [x] Architecture module map, runtime diagrams and deployment boundaries reviewed against code/Compose.
+- [x] Generated README/status/traceability: sync updated README and dossier index; check exited 0 with nine existing warnings in dossiers 000-004 and none in 005.
+- [x] Component README and CONTRIBUTING reviewed; no new interface or contributor workflow introduced.
+- [x] All fourteen teaching-guide sections exist without placeholders; stale invocation/G5 text corrected and open findings explained.
+
+G6 remains pending despite documentation completion: a green machine gate does not resolve
+the independent review findings. The learning path adds approved chapters at G6, so chapter
+005 is not listed as approved yet. Final documentation-check results are in the review evidence.
 
 ## Build log
+
+2026-12-09, corrective card 07 preparation: mentor and mentee approved the revised G2
+backlog structure and the exact card 07 text at their terminals. Confirmed through
+`sdd status 005` (G0-G4 passed, G5 pending for 07) and `sdd item status 005 07`
+(approved by both). The card keeps both corrections together, preserves legacy archive
+IDs and requires fresh licensed evidence before delivery. No governed implementation
+has changed. Publishing the approved documentation/review records on the specification
+branch is the prerequisite for `sdd item next` to create the feature branch from main;
+a person merges that documentation PR. Architecture, deployment and existing ADRs remain
+unchanged because this preparation adds no implemented component or contract.
 
 2026-12-04, card 05: both reviewers approved the refined physical-capture card and the
 harness confirmed G4 passed before implementation. Recorded card 04's merge from PR #48
